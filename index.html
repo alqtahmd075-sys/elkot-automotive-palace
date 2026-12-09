@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>EL KOT | معرض السيارات الفاخرة — El Kot Automotive Palace</title>
+<meta name="description" content="El Kot Automotive Palace — معرض سيارات فاخرة جديدة ومستعملة في الشرقية، مصر. بحث وفلاتر، تفاصيل السيارة، شراء وتتبع الطلب.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<noscript><style>#ek-view-home[hidden]{display:block!important}</style></noscript>
+</head>
+<body>
+
+<!-- ============================================================
+     VIEW: HOME
+     ============================================================ -->
+<div class="ek-view" id="ek-view-home">
+
+<!-- WHATSAPP FLOAT -->
+<a href="https://wa.me/201202022003" target="_blank" class="wa-float" title="تواصل واتساب">
+  <i class="fab fa-whatsapp"></i>
+</a>
+
+<!-- LIGHTBOX -->
+<div class="lightbox-overlay" id="lightbox">
+  <button class="lightbox-close" onclick="closeLightbox()"><i class="fas fa-times"></i></button>
+  <img src="" alt="" class="lightbox-img" id="lbImg">
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <span style="display:flex;align-items:center;gap:6px;color:#8A8880;font-size:.78rem;">
+    <span class="pulse"></span> متاح الآن
+  </span>
+  <a href="tel:01202022003"><i class="fas fa-phone"></i> 01202022003</a>
+  <a href="tel:01021496722"><i class="fas fa-mobile-alt"></i> 01021496722</a>
+  <a href="https://wa.me/201202022003" target="_blank"><i class="fab fa-whatsapp"></i> واتساب VIP</a>
+  <a href="mailto:alqtahmd070@gmail.com"><i class="fas fa-envelope"></i> راسلنا</a>
+</div>
+
+<!-- HEADER -->
+<header id="header">
+  <div class="nav-inner">
+    <a href="#home" class="brand">
+      <img class="brand-logo" id="brandLogo"
+           src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%20fill%3D%22%230b0b0b%22%20stroke%3D%22%23C9A84C%22%20stroke-width%3D%222.5%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2224%22%20letter-spacing%3D%221%22%20fill%3D%22%23C9A84C%22%20text-anchor%3D%22middle%22%3EEK%3C%2Ftext%3E%3C%2Fsvg%3E"
+           alt="شعار El Kot"
+           onerror="this.style.display='none';document.getElementById('brandLogoFallback').style.display='flex';">
+      <div class="brand-logo" id="brandLogoFallback" style="display:none;">AE</div>
+
+      <div>
+        <div class="brand-name">EL KOT</div>
+        <div class="brand-sub">Luxury Motors Egypt</div>
+      </div>
+    </a>
+    
+    <!-- قائمة التابات -->
+    <ul class="nav-links" id="mainNav">
+      <li><a href="#home" class="active"><i class="fas fa-gem"></i> الرئيسية</a></li>
+      <li><a href="#featured"><i class="fas fa-crown"></i> المميزة</a></li>
+      <li><a href="#new-cars"><i class="fas fa-bolt"></i> جديدة</a></li>
+      <li><a href="#used-cars"><i class="fas fa-car-side"></i> مستعملة</a></li>
+      <li><a href="#gallery"><i class="fas fa-images"></i> معرض</a></li>
+      <li><a href="#owner"><i class="fas fa-user-tie"></i> المالك</a></li>
+      <li><a href="#contact"><i class="fas fa-headset"></i> اتصل</a></li>
+    </ul>
+    
+    <!-- أزرار السلة وتسجيل الدخول -->
+    <div class="nav-actions">
+      <a href="login.html" class="btn btn-gold" style="padding: 8px 18px; border-radius: 25px; font-weight: bold; font-size: 14px; text-decoration: none; display: flex; align-items: center; gap: 5px;">
+        <i class="fas fa-user"></i> <span id="navUserName">تسجيل الدخول</span>
+      </a>
+
+      <a class="ek-cart-btn" href="#/cart" id="ekCartBtn" aria-label="سلة المشتريات">
+        <i class="fas fa-shopping-cart"></i><span>السلة</span>
+        <span class="ek-cart-count" data-count="0"></span>
+      </a>
+      
+      <button class="icon-btn menu-toggle" id="menuToggle" aria-label="القائمة">
+        <i class="fas fa-bars"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section id="home" class="hero">
+  <div class="hero-content">
+    <div class="hero-tag"><i class="fas fa-star"></i> معرض رقم 1 في الشرق الاوسط</div>
+    <h1>El Kot<br>Automotive Palace</h1>
+    <p class="hero-sub">
+      سيارات تحلم بها — خصومات تصل إلى
+      <strong style="color:var(--gold-light)">30%</strong>
+      على أفخم الماركات العالمية
+    </p>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num">25+</div><div class="stat-label">ماركة فاخرة</div></div>
+      <div class="stat"><div class="stat-num">200+</div><div class="stat-label">سيارة متاحة</div></div>
+      <div class="stat"><div class="stat-num">10</div><div class="stat-label">عام خبرة</div></div>
+      <div class="stat"><div class="stat-num">5K+</div><div class="stat-label">عميل راضٍ</div></div>
+    </div>
+    <div class="hero-btns">
+      <a href="#new-cars" class="btn-primary"><i class="fas fa-car"></i> استكشف الأسطول</a>
+      <a href="#/catalog" class="btn-ghost"><i class="fas fa-search"></i> بحث وفلاتر متقدمة</a>
+      <a href="https://wa.me/201202022003" target="_blank" class="btn-ghost">
+        <i class="fab fa-whatsapp"></i> تواصل فوري
+      </a>
+    </div>
+  </div>
+  <div class="scroll-ind">
+    <span>اسكرول للأسفل</span>
+    <i class="fas fa-chevron-down"></i>
+  </div>
+</section>
+
+<!-- FEATURED -->
+<section id="featured">
+  <div class="sec-header reveal">
+    <span class="sec-tag">العرض الاستثنائي</span>
+    <h2 class="sec-title">السيارة الأيقونية لهذا الشهر</h2>
+    <div class="gold-line"></div>
+  </div>
+  <div class="featured-wrap reveal">
+    <div class="featured-inner">
+      <div class="featured-img">
+        <img src="https://images.unsplash.com/photo-1563720223185-11003d516935?w=900&q=80" alt="Mercedes-Maybach S680">
+        <div class="featured-img-overlay"></div>
+      </div>
+      <div class="featured-info">
+        <div class="featured-brand">Mercedes-Benz</div>
+        <div class="featured-name">Maybach S680 V12</div>
+        <div class="featured-year">موديل 2025 — جديد سفر</div>
+        <div class="featured-price-old">7,200,000 ج.م</div>
+        <div class="featured-price-new">5,040,000 ج.م</div>
+        <div class="featured-discount">🔥 خصم 30% — عرض محدود</div>
+        <div class="spec-row">
+          <span class="spec-pill"><i class="fas fa-tachometer-alt"></i> V12 — 612 حصان</span>
+          <span class="spec-pill"><i class="fas fa-couch"></i> جلد نابا فاخر</span>
+          <span class="spec-pill"><i class="fas fa-music"></i> Burmester 4D</span>
+          <span class="spec-pill"><i class="fas fa-snowflake"></i> مبرد خلفي</span>
+          <span class="spec-pill"><i class="fas fa-road"></i> 0 كم — صفر</span>
+          <span class="spec-pill"><i class="fas fa-shield-alt"></i> ضمان 3 سنوات</span>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <a href="https://wa.me/201202022003?text=أريد تفاصيل Mercedes Maybach S680 بخصم 30%" target="_blank" class="btn-primary">
+            <i class="fab fa-whatsapp"></i> اطلب العرض
+          </a>
+          <a href="tel:01202022003" class="btn-ghost"><i class="fas fa-phone"></i> اتصل فوراً</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SEARCH BAR -->
+<div class="search-section">
+  <div class="container">
+    <div class="filter-card reveal">
+      <div class="filter-grid">
+        <div class="field">
+          <label for="fSearch"><i class="fa-solid fa-magnifying-glass"></i> بحث</label>
+          <input type="text" id="fSearch" placeholder="الماركة أو الموديل...">
+        </div>
+        <div class="field">
+          <label for="fBrand">الماركة</label>
+          <select id="fBrand">
+            <option value="">كل الماركات</option>
+            <option>Mercedes-Benz</option>
+            <option>BMW</option>
+            <option>Audi</option>
+            <option>Porsche</option>
+            <option>Toyota</option>
+            <option>Hyundai</option>
+            <option>Range Rover</option>
+            <option>Lamborghini</option>
+            <option>Ferrari</option>
+            <option>Rolls-Royce</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fType">الحالة</label>
+          <select id="fType">
+            <option value="">الكل</option>
+            <option value="new">جديدة</option>
+            <option value="used">مستعملة</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fPrice">السعر</label>
+          <select id="fPrice">
+            <option value="">كل الأسعار</option>
+            <option value="0-1000000">أقل من مليون</option>
+            <option value="1000000-3000000">1 – 3 مليون</option>
+            <option value="3000000-6000000">3 – 6 مليون</option>
+            <option value="6000000-99999999">أكثر من 6 مليون</option>
+          </select>
+        </div>
+        <div class="field">
+          <button class="btn btn-gold" id="applyFilter" style="width:100%">
+            <i class="fa-solid fa-sliders"></i> تطبيق
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NEW CARS -->
+<section id="new-cars" style="background:radial-gradient(ellipse at top,rgba(201,168,76,0.05),transparent 70%);">
+  <div class="sec-header reveal">
+    <span class="sec-tag">أسطول 2025</span>
+    <h2 class="sec-title">سيارات جديدة — صفر كيلو</h2>
+    <p class="sec-sub">خصومات استثنائية تصل إلى 30% على أحدث الموديلات</p>
+    <div class="gold-line"></div>
+  </div>
+  <div class="search-wrap reveal">
+    <input type="text" id="searchNew" placeholder="ابحث عن سيارة..." oninput="filterCars('new')">
+    <i class="fas fa-search"></i>
+  </div>
+  <div class="filter-tabs reveal" id="filterNew">
+    <button class="filter-tab active" onclick="filterByBrand('new','all',this)">الكل</button>
+    <button class="filter-tab" onclick="filterByBrand('new','Mercedes',this)">مرسيدس</button>
+    <button class="filter-tab" onclick="filterByBrand('new','BMW',this)">بي إم دبليو</button>
+    <button class="filter-tab" onclick="filterByBrand('new','Porsche',this)">بورش</button>
+    <button class="filter-tab" onclick="filterByBrand('new','Range Rover',this)">رينج روفر</button>
+    <button class="filter-tab" onclick="filterByBrand('new','Other',this)">أخرى</button>
+  </div>
+  <div class="cars-grid" id="newGrid"></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- USED CARS -->
+<section id="used-cars">
+  <div class="sec-header reveal">
+    <span class="sec-tag">مستعملة معتمدة</span>
+    <h2 class="sec-title">سيارات مستعملة فاخرة ✨</h2>
+    <p class="sec-sub">فحص 200 نقطة | ضمان كامل | خصومات تصل 25%</p>
+    <div class="gold-line"></div>
+  </div>
+  <div class="cars-grid" id="usedGrid"></div>
+</section>
+
+<!-- GALLERY -->
+<section id="gallery" style="background:var(--surface);">
+  <div class="sec-header reveal">
+    <span class="sec-tag">معرض VIP</span>
+    <h2 class="sec-title">إبداع التصميم — قوة الأداء</h2>
+    <div class="gold-line"></div>
+  </div>
+  <div class="gallery-grid reveal" id="galleryGrid"></div>
+</section>
+
+<!-- OWNER -->
+<section id="owner" class="owner-section">
+  <div class="sec-header reveal">
+    <span class="sec-tag">من نحن</span>
+    <h2 class="sec-title">المالك والمؤسس</h2>
+    <div class="gold-line"></div>
+  </div>
+  <div class="owner-card reveal">
+    <img class="owner-card-bg" src="https://car.mallaky.com/wp-content/uploads/2021/08/koenigsegg-gemera-1-%D8%A3%D8%AC%D9%85%D9%84-%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B1%D8%A7%D8%AA-%D9%81%D9%8A-%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85.jpg" alt="سيارة فاخرة — خلفية" onerror="this.style.display='none';">
+    <div class="owner-card-overlay"></div>
+
+    <div class="owner-card-content">
+      <img class="owner-avatar" id="ownerAvatar"
+           src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%20fill%3D%22%230b0b0b%22%20stroke%3D%22%23C9A84C%22%20stroke-width%3D%222.5%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2224%22%20letter-spacing%3D%221%22%20fill%3D%22%23C9A84C%22%20text-anchor%3D%22middle%22%3EEK%3C%2Ftext%3E%3C%2Fsvg%3E"
+           alt="أحمد القط — مؤسس معرض El Kot"
+           onerror="this.style.display='none';document.getElementById('ownerAvatarFallback').style.display='inline-flex';">
+      <div class="owner-avatar" id="ownerAvatarFallback" aria-label="أحمد القط" style="display:none;">AE</div>
+
+      <div class="owner-name">أحمد القط</div>
+      <div class="owner-title">مؤسس معرض El Kot — خبرة 10 سنوات</div>
+      <p class="owner-desc">
+        من 10 سنين، و"El Kot" هو عنوان الفخامة والثقة.<br>
+        عربيات فاخره، وجودة عالمية، وأسعار بتنافس السوق كله.<br>
+        تجربة شراء استثنائية تليق بيك.. لأنك تستاهل الأفضل. 🚗✨
+      </p>
+
+      <div class="socials">
+        <a href="https://www.instagram.com/elkot.123" target="_blank" class="social-btn instagram" aria-label="إنستغرام">
+          <i class="fab fa-instagram"></i>
+        </a>
+        <a href="https://www.facebook.com/share/1A6fhutfDb/" target="_blank" class="social-btn facebook" aria-label="فيسبوك">
+          <i class="fab fa-facebook-f"></i>
+        </a>
+        <a href="https://youtube.com/@ahmedelkot-q8d" target="_blank" class="social-btn youtube" aria-label="يوتيوب">
+          <i class="fab fa-youtube"></i>
+        </a>
+        <a href="https://wa.me/201202022003" target="_blank" class="social-btn whatsapp" aria-label="واتساب">
+          <i class="fab fa-whatsapp"></i>
+        </a>
+        <a href="https://www.tiktok.com/@ahmeadelkot" target="_blank" class="social-btn tiktok" aria-label="تيك توك">
+          <i class="fab fa-tiktok"></i>
+        </a>
+        <a href="mailto:alqtahmd070@gmail.com" class="social-btn email" aria-label="البريد">
+          <i class="fas fa-envelope"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="sec-header reveal">
+    <span class="sec-tag">تواصل معنا</span>
+    <h2 class="sec-title">📞 تواصل مع القمة</h2>
+    <div class="gold-line"></div>
+  </div>
+  <div class="contact-grid reveal">
+    <div class="contact-card">
+      <div class="contact-icon"><i class="fas fa-phone-alt"></i></div>
+      <div class="contact-label">هاتف رئيسي</div>
+      <div class="contact-val"><a href="tel:01202022003">01202022003</a></div>
+    </div>
+    <div class="contact-card">
+      <div class="contact-icon"><i class="fas fa-mobile-alt"></i></div>
+      <div class="contact-label">هاتف بديل</div>
+      <div class="contact-val"><a href="tel:01021496722">01021496722</a></div>
+    </div>
+    <div class="contact-card">
+      <div class="contact-icon" style="color:#25D366;"><i class="fab fa-whatsapp"></i></div>
+      <div class="contact-label">واتساب VIP</div>
+      <div class="contact-val"><a href="https://wa.me/201202022003">01202022003</a></div>
+    </div>
+    <div class="contact-card">
+      <div class="contact-icon"><i class="fas fa-map-marker-alt"></i></div>
+      <div class="contact-label">العنوان</div>
+      <div class="contact-val" style="font-size:.9rem;">شبرا النخلة، بلبيس، الشرقية</div>
+    </div>
+  </div>
+  <div class="contact-actions reveal">
+    <a href="https://wa.me/201202022003" target="_blank" class="btn-primary" style="background:#25D366;box-shadow:0 8px 25px rgba(37,211,102,0.35);">
+      <i class="fab fa-whatsapp"></i> واتساب مباشر
+    </a>
+    <a href="tel:01202022003" class="btn-primary">
+      <i class="fas fa-phone-alt"></i> اتصل الآن
+    </a>
+  </div>
+  <div class="reveal" style="max-width:640px;margin:34px auto 0;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:26px;">
+    <h3 style="color:var(--gold-light);margin-bottom:6px;">راسلنا — نرد خلال ساعات العمل</h3>
+    <p style="color:var(--muted);font-size:.85rem;margin-bottom:14px;">
+      يتم حفظ رسالتك في قاعدة البيانات وإرسال تنبيه للإدارة.
+    </p>
+    <div id="cfErr" style="display:none;background:rgba(192,57,43,.15);border:1px solid #C0392B;padding:10px;border-radius:10px;margin-bottom:10px;"></div>
+    <div id="cfOk"  style="display:none;background:rgba(39,174,96,.15);border:1px solid #27AE60;padding:10px;border-radius:10px;margin-bottom:10px;"></div>
+    <input id="cf_name"    placeholder="الاسم *" style="width:100%;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-family:inherit;margin-bottom:10px;">
+    <input id="cf_email"   placeholder="البريد الإلكتروني *" style="width:100%;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-family:inherit;margin-bottom:10px;">
+    <input id="cf_phone"   placeholder="الهاتف" style="width:100%;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-family:inherit;margin-bottom:10px;">
+    <input id="cf_subject" placeholder="الموضوع" style="width:100%;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-family:inherit;margin-bottom:10px;">
+    <textarea id="cf_msg" rows="4" placeholder="رسالتك (5 أحرف على الأقل) *" style="width:100%;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-family:inherit;margin-bottom:10px;"></textarea>
+    <button id="cfBtn" class="btn-primary" style="border:none;cursor:pointer;width:100%;justify-content:center;font-family:inherit;">
+      <i class="fas fa-paper-plane"></i> إرسال الرسالة
+    </button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand-name">El Kot</div>
+      <p class="footer-brand-desc">
+        أكثر من 20 عاماً في عالم الفخامة. نقدم سيارات أحلامك بخصومات استثنائية وثقة لا محدودة في قلب الشرقية.
+      </p>
+    </div>
+    <div class="footer-col">
+      <h4>روابط سريعة</h4>
+      <ul>
+        <li><a href="#new-cars">سيارات جديدة 2025</a></li>
+        <li><a href="#used-cars">مستعملة معتمدة</a></li>
+        <li><a href="#featured">العروض المميزة</a></li>
+        <li><a href="#gallery">معرض الصور</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>الماركات</h4>
+      <ul>
+        <li><a href="#">Mercedes-Benz</a></li>
+        <li><a href="#">BMW</a></li>
+        <li><a href="#">Porsche</a></li>
+        <li><a href="#">Range Rover</a></li>
+        <li><a href="#">Lamborghini</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>تواصل</h4>
+      <ul>
+        <li><a href="tel:01202022003"><i class="fas fa-phone"></i> 01202022003</a></li>
+        <li><a href="tel:01021496722"><i class="fas fa-mobile-alt"></i> 01021496722</a></li>
+        <li><a href="https://wa.me/201202022003"><i class="fab fa-whatsapp"></i> واتساب</a></li>
+        <li><a href="mailto:alqtahmd070@gmail.com"><i class="fas fa-envelope"></i> البريد</a></li>
+        <li><a href="#"><i class="fas fa-map-marker-alt"></i> الشرقية، مصر</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    © <span id="year">2026</span> معرض El Kot للسيارات الفاخرة — صُنع بفخر في مصر AE
+  </div>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalContent">
+    <button class="modal-close" id="modalClose" aria-label="إغلاق">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <div id="modalInner"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <i class="fa-solid fa-circle-check"></i>
+  <span id="toastMsg">تمت الإضافة</span>
+</div>
+
+</div><!-- /#ek-view-home -->
+
+<!-- ============================================================
+     VIEW: CATALOG
+     ============================================================ -->
+<div class="ek-view" id="ek-view-catalog" hidden>
+  <div class="wrap">
+    <a href="#/home" style="color:var(--gold);text-decoration:none;font-weight:700;">← عودة للرئيسية</a>
+    <h1>تصفح السيارات — <span style="color:var(--gold-light)">El Kot</span></h1>
+    <div class="filters">
+      <input id="f_search" placeholder="بحث: BMW / مرسيدس / موديل...">
+      <select id="f_brand">
+        <option value="">كل الماركات</option>
+        <option>Mercedes</option><option>BMW</option><option>Porsche</option>
+        <option>Range Rover</option><option>Lamborghini</option><option>Ferrari</option>
+        <option>Audi</option><option>Aston Martin</option><option>Rolls-Royce</option>
+      </select>
+      <select id="f_cond">
+        <option value="">جديد + مستعمل</option>
+        <option value="NEW">جديد فقط</option>
+        <option value="USED">مستعمل فقط</option>
+      </select>
+      <select id="f_sort">
+        <option value="newest">الأحدث</option>
+        <option value="price_asc">السعر: من الأقل</option>
+        <option value="price_desc">السعر: من الأعلى</option>
+        <option value="discount">أعلى خصم</option>
+        <option value="oldest">الأقدم</option>
+      </select>
+      <input id="f_min" type="number" placeholder="أقل سعر">
+      <input id="f_max" type="number" placeholder="أعلى سعر">
+      <input id="f_fuel" placeholder="الوقود: بنزين / هجين / كهرباء">
+      <input id="f_trans" placeholder="ناقل الحركة">
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn" id="applyBtn" style="border:none;cursor:pointer;font-family:inherit;">تطبيق الفلاتر</button>
+      <span id="count" style="color:var(--muted);align-self:center;"></span>
+    </div>
+    <div class="grid" id="grid"><p>جاري التحميل...</p></div>
+    <div class="pager">
+      <button id="prevP">السابق</button>
+      <span id="pageNo"></span>
+      <button id="nextP">التالي</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     VIEW: VEHICLE
+     ============================================================ -->
+<div class="ek-view" id="ek-view-vehicle" hidden>
+  <div class="wrap">
+    <a class="back" href="#/home"><i class="fas fa-arrow-right"></i> عودة للمعرض</a>
+    <div id="content"><p>جاري التحميل...</p></div>
+  </div>
+  <div id="vLightbox" onclick="this.classList.remove('active')">
+    <img id="vLbImg" src="" alt="">
+  </div>
+</div>
+
+<!-- ============================================================
+     VIEW: CART
+     ============================================================ -->
+<div class="ek-view" id="ek-view-cart" hidden>
+  <div class="wrap">
+    <a href="#/home" style="color:var(--gold);text-decoration:none;font-weight:700;">← عودة للمعرض</a>
+    <h1>سلة المشتريات — <span style="color:var(--gold-light)">El Kot</span></h1>
+    <div id="cartAlert" class="ek-alert"></div>
+    <div class="cart-grid">
+      <div>
+        <div id="cartItems">
+          <div class="ek-skel"></div>
+          <div class="ek-skel"></div>
+        </div>
+      </div>
+      <aside class="card summary">
+        <h3>ملخص الطلب</h3>
+        <div class="row"><span>عدد السيارات</span><b id="cartCount">0</b></div>
+        <div class="row">
+          <span>الإجمالي</span>
+          <b id="cartTotal" style="color:var(--gold-light)">0 ج.م</b>
+        </div>
+        <p style="color:var(--muted);font-size:.8rem;margin:10px 0;">السعر النهائي يُحسب ويُتحقق منه في السيرفر ولا يُؤخذ من المتصفح.</p>
+        <button class="btn-buy" id="cartCheckout">إتمام الشراء</button>
+        <button class="btn-ghost" id="cartClear">تفريغ السلة</button>
+        <a class="btn-ghost" href="#/catalog" style="display:block;text-align:center;">متابعة التسوق</a>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     VIEW: CHECKOUT
+     ============================================================ -->
+<div class="ek-view" id="ek-view-checkout" hidden>
+  <div class="wrap" id="flowWrap">
+    <a href="#/home" style="color:var(--gold);text-decoration:none;font-weight:700;">← عودة للمعرض</a>
+    <h1 style="margin:10px 0;">شراء السيارة — <span style="color:var(--gold-light)">El Kot</span></h1>
+    <div class="steps">
+      <div class="step active">1. السيارة واللون</div>
+      <div class="step">2. البيانات والدفع</div>
+      <div class="step">3. المراجعة والتأكيد</div>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="card">
+      <h3>السيارة المختارة</h3>
+      <div id="carBox">جاري التحميل...</div>
+      <h3 style="margin-top:14px;">اختر اللون *</h3>
+      <div class="swatches" id="colorBox"></div>
+      <div id="colorName" style="color:var(--muted);font-size:.9rem;"></div>
+    </div>
+    <div class="card">
+      <h3>بيانات العميل</h3>
+      <label>الاسم الكامل *</label><input id="f_name" placeholder="مثال: أحمد محمد">
+      <label>الهاتف *</label><input id="f_phone" placeholder="01xxxxxxxxx">
+      <label>البريد الإلكتروني</label><input id="f_email" placeholder="you@mail.com">
+      <label>العنوان</label><input id="f_address" placeholder="المدينة / المنطقة">
+      <label>ملاحظات</label><textarea id="f_notes" rows="3" placeholder="أي تفاصيل إضافية"></textarea>
+    </div>
+    <div class="card">
+      <h3>اختر طريقة الدفع *</h3>
+      <div class="pay-grid" id="pays"></div>
+      <div class="payinfo" id="payInfo"></div>
+      <p style="font-size:.82rem;color:var(--muted);margin-top:8px;">
+        تنبيه: سيتم تحويل طلبك للمراجعة وتأكيد الدفع. لن يتم عرض "تم الدفع بنجاح" إلا بعد تأكيد حقيقي من بوابة الدفع.
+      </p>
+    </div>
+    <div class="card">
+      <h3>مراجعة الطلب</h3>
+      <div class="summary" id="summary">—</div>
+      <button class="btn" id="submitBtn">تأكيد طلب الشراء</button>
+    </div>
+    <div class="card">
+      <h3>تتبع طلبك</h3>
+      <div style="display:flex;gap:8px;">
+        <input id="trackNo" placeholder="رقم الطلب EK-XXXX">
+        <button class="btn" style="width:auto;padding:12px 22px;" id="trackBtn">تتبع</button>
+      </div>
+      <div id="trackRes" style="margin-top:10px;"></div>
+    </div>
+  </div>
+  <div class="wrap" id="successWrap" style="display:none;max-width:1000px;margin:auto;padding:30px 4% 60px;">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:3rem;">✅</div>
+      <h2>تم استلام طلب الشراء بنجاح</h2>
+      <p style="color:var(--muted);">سيتواصل معك فريق El Kot لتأكيد الطلب والدفع.</p>
+      <div class="summary" id="successBox" style="text-align:right;"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px;">
+        <a id="sWa" target="_blank" class="btn" style="width:auto;text-decoration:none;display:inline-flex;align-items:center;background:#25D366;color:#fff;min-height:52px;">واتساب</a>
+        <a href="tel:01202022003" class="btn" style="width:auto;text-decoration:none;display:inline-flex;align-items:center;min-height:52px;">اتصال</a>
+        <a href="#/catalog" class="btn" style="width:auto;text-decoration:none;display:inline-flex;align-items:center;background:var(--surface2);color:var(--gold);border:1px solid var(--gold);min-height:52px;">عودة للسيارات</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     VIEW: LOGIN
+     ============================================================ -->
+<div class="ek-view" id="ek-view-login" hidden>
+  <div class="auth-shell">
+    <aside class="auth-brand">
+      <div class="brand-row">
+        <div class="brand-logo" aria-hidden="true">EK</div>
+        <div>
+          <div class="brand-name">EL KOT</div>
+          <div class="brand-sub">Automotive Palace</div>
+        </div>
+      </div>
+      <div class="brand-hero">
+        <h2>مرحباً بك من جديد في <span>عالم السيارات الفاخرة</span></h2>
+        <p>سجّل دخولك لمتابعة طلباتك، حفظ سياراتك المفضلة، وإدارة حسابك — بتجربة دخول آمنة ومعتمدة.</p>
+        <div class="brand-stats">
+          <div><b>68+</b><small>سيارة متاحة</small></div>
+          <div><b>25+</b><small>ماركة عالمية</small></div>
+          <div><b>5K+</b><small>عميل راضٍ</small></div>
+        </div>
+      </div>
+      <p class="brand-sub" style="font-size:.68rem;">Luxury Motors Egypt</p>
+    </aside>
+
+    <main class="auth-main">
+      <div class="auth-card">
+        <div class="auth-top">
+          <a class="back-home" href="index.html"><i class="fas fa-arrow-right"></i> العودة للموقع</a>
+          <a class="back-home" href="#/catalog"><i class="fas fa-car"></i> تصفح السيارات</a>
+        </div>
+
+        <div id="alertBox" class="alert" role="alert" aria-live="assertive"></div>
+
+        <!-- VIEW: ENTRY -->
+        <section id="view-entry" class="auth-view active" aria-labelledby="entryTitle">
+          <div class="auth-head">
+            <div class="halo" aria-hidden="true"><i class="fas fa-key"></i></div>
+            <h1 id="entryTitle">تسجيل الدخول / إنشاء حساب</h1>
+            <p>اختر الطريقة التي تناسبك للمتابعة</p>
+          </div>
+          <div class="providers">
+            <!-- 🟢 زر جوجل الجديد (يتصل بالسيرفر مباشرة) -->
+            <button type="button" onclick="window.location.href='/api/auth/google'" class="prov-btn prov-google">
+              <span class="prov-ico" aria-hidden="true">
+                <svg viewBox="0 0 48 48">
+                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                  <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+              </span>
+              <span>تسجيل الدخول باستخدام Google</span>
+            </button>
+            
+            <!-- 🔵 زر فيسبوك الجديد (يتصل بالسيرفر مباشرة) -->
+            <button type="button" onclick="window.location.href='/api/auth/facebook'" class="prov-btn prov-facebook">
+              <span class="prov-ico" aria-hidden="true">
+                <svg viewBox="0 0 36 36">
+                  <path fill="#FFFFFF" d="M20.181 35.87c2.038 0 3.707-1.67 3.707-3.707V17.906h3.707c.414 0 .75-.336.75-.75v-5.313c0-.414-.336-.75-.75-.75h-3.707V7.506c0-1.046-.847-1.893-1.893-1.893h-5.313c-.414 0-.75.336-.75.75v5.313H10.55c-.414 0-.75.336-.75.75v5.313c0 .414.336.75.75.75h3.707v14.257c0 2.038 1.67 3.707 3.707 3.707h3.697z"/>
+                </svg>
+              </span>
+              <span>تسجيل الدخول باستخدام Facebook</span>
+            </button>
+          </div>
+          <div class="divider" aria-hidden="true">أو</div>
+          <div class="providers" style="margin-top:0;">
+            <button type="button" id="btnEmail" class="prov-btn prov-email" onclick="document.querySelector('[data-go=\'login\']').click()">
+              <span class="prov-ico" aria-hidden="true"><i class="fas fa-envelope"></i></span>
+              <span>الدخول بالبريد الإلكتروني</span>
+            </button>
+          </div>
+          <p class="switch-line">
+            ليس لديك حساب؟
+            <button type="button" data-go="signup">أنشئ حساباً الآن</button>
+          </p>
+          <p class="dev-note">
+            الدخول آمن — كلمة مرورك محفوظة مشفّرة (bcrypt) ولا تُرسل أبداً إلى المتصفح.
+          </p>
+        </section>
+
+        <!-- VIEW: LOGIN -->
+        <section id="view-login" class="auth-view" aria-labelledby="loginTitle">
+          <div class="auth-head">
+            <div class="halo" aria-hidden="true"><i class="fas fa-user"></i></div>
+            <h1 id="loginTitle">أهلاً بعودتك</h1>
+            <p>سجّل دخولك للمتابعة إلى حسابك</p>
+          </div>
+          <form id="formLogin" novalidate>
+            <div class="field">
+              <label for="li_email">البريد الإلكتروني <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-wrap">
+                <i class="lead fas fa-envelope" aria-hidden="true"></i>
+                <input type="email" id="li_email" name="email" autocomplete="email" required placeholder="you@example.com" dir="ltr">
+              </div>
+              <p class="err" id="li_email_err">أدخل بريداً إلكترونياً صحيحاً.</p>
+            </div>
+            <div class="field">
+              <label for="li_pass">كلمة المرور <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-wrap">
+                <i class="lead fas fa-lock" aria-hidden="true"></i>
+                <input type="password" id="li_pass" name="password" autocomplete="current-password" required placeholder="••••••••" dir="ltr">
+                <button type="button" class="toggle-pass" data-toggle="li_pass" aria-label="إظهار كلمة المرور">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+              <p class="err" id="li_pass_err">كلمة المرور مطلوبة.</p>
+            </div>
+            <div style="text-align:left;margin:-4px 0 12px;">
+              <button type="button" class="linklike" data-go="forgot">هل نسيت كلمة المرور؟</button>
+            </div>
+            <button type="submit" class="btn-primary" id="btnLogin">تسجيل الدخول</button>
+          </form>
+          <p class="switch-line">
+            ليس لديك حساب؟
+            <button type="button" data-go="signup">إنشاء حساب</button>
+          </p>
+          <p class="switch-line" style="margin-top:4px;">
+            <button type="button" data-go="entry" style="color:var(--muted);font-weight:600;">طرق دخول أخرى</button>
+          </p>
+        </section>
+
+        <!-- VIEW: SIGNUP -->
+        <section id="view-signup" class="auth-view" aria-labelledby="signupTitle">
+          <div class="auth-head">
+            <div class="halo" aria-hidden="true"><i class="fas fa-user-plus"></i></div>
+            <h1 id="signupTitle">إنشاء حساب جديد</h1>
+            <p>خطوة واحدة للانضمام إلى عائلة El Kot</p>
+          </div>
+          <form id="formSignup" novalidate>
+            <div class="field">
+              <label for="su_name">الاسم الكامل <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-wrap">
+                <i class="lead fas fa-user" aria-hidden="true"></i>
+                <input type="text" id="su_name" autocomplete="name" required placeholder="مثال: أحمد محمد" minlength="2">
+              </div>
+              <p class="err" id="su_name_err">أدخل اسماً (حرفين على الأقل).</p>
+            </div>
+            <div class="field">
+              <label for="su_email">البريد الإلكتروني <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-wrap">
+                <i class="lead fas fa-envelope" aria-hidden="true"></i>
+                <input type="email" id="su_email" autocomplete="email" required placeholder="you@example.com" dir="ltr">
+              </div>
+              <p class="err" id="su_email_err">أدخل بريداً إلكترونياً صحيحاً.</p>
+            </div>
+            <div class="field">
+              <label for="su_phone">رقم الهاتف</label>
+              <div class="input-wrap">
+                <i class="lead fas fa-phone" aria-hidden="true"></i>
+                <input type="tel" id="su_phone" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr">
+              </div>
+              <p class="err" id="su_phone_err">رقم هاتف غير صالح (8 أرقام على الأقل).</p>
+            </div>
+            <div class="field">
+              <label for="su_pass">كلمة المرور <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-wrap">
+                <i class="lead fas fa-lock" aria-hidden="true"></i>
+                <input type="password" id="su_pass" autocomplete="new-password" required placeholder="8+ أحرف وأرقام" dir="ltr" aria-describedby="suStrengthLabel">
+                <button type="button" class="toggle-pass" data-toggle="su_pass" aria-label="إظهار كلمة المرور">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+              <div class="strength" id="su_strength" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+              </div>
+              <p class="strength-label" id="suStrengthLabel">استخدم 8 أحرف على الأقل مع رقم — الأقوى أفضل.</p>
+              <p class="err" id="su_pass_err">كلمة المرور: 8 أحرف على الأقل وتتضمن حرفاً ورقماً.</p>
+            </div>
+            <div class="field">
+              <label for="su_pass2">تأكيد كلمة المرور <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-wrap">
+                <i class="lead fas fa-shield-halved" aria-hidden="true"></i>
+                <input type="password" id="su_pass2" autocomplete="new-password" required placeholder="أعد إدخال كلمة المرور" dir="ltr">
+                <button type="button" class="toggle-pass" data-toggle="su_pass2" aria-label="إظهار كلمة المرور">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+              <p class="err" id="su_pass2_err">كلمتا المرور غير متطابقتين.</p>
+            </div>
+            <button type="submit" class="btn-primary" id="btnSignup">إنشاء الحساب</button>
+          </form>
+          <p class="switch-line">
+            لديك حساب بالفعل؟
+            <button type="button" data-go="login">تسجيل الدخول</button>
+          </p>
+        </section>
+
+        <!-- VIEW: FORGOT -->
+        <section id="view-forgot" class="auth-view" aria-labelledby="forgotTitle">
+          <div class="auth-head">
+            <div class="halo" aria-hidden="true"><i class="fas fa-key"></i></div>
+            <h1 id="forgotTitle">هل نسيت كلمة المرور؟</h1>
+            <p>أدخل بريدك وسنرسل رابط إعادة التعيين</p>
+          </div>
+          <form id="formForgot" novalidate>
+            <div class="field">
+              <label for="fg_email">البريد الإلكتروني <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-wrap">
+                <i class="lead fas fa-envelope" aria-hidden="true"></i>
+                <input type="email" id="fg_email" autocomplete="email" required placeholder="you@example.com" dir="ltr">
+              </div>
+              <p class="err" id="fg_email_err">أدخل بريداً إلكترونياً صحيحاً.</p>
+            </div>
+            <button type="submit" class="btn-primary" id="btnForgot">إرسال رابط الاستعادة</button>
+          </form>
+          <p class="switch-line">
+            <button type="button" data-go="login">العودة لتسجيل الدخول</button>
+          </p>
+        </section>
+
+        <!-- VIEW: RESET -->
+        <section id="view-reset" class="auth-view" aria-labelledby="resetTitle">
+          <div class="auth-head">
+            <div class="halo" aria-hidden="true"><i class="fas fa-lock"></i></div>
+            <h1 id="resetTitle">تعيين كلمة مرور جديدة</h1>
+            <p>سيتم إبطال جميع الجلسات الحالية بعد التغيير</p>
+          </div>
+          <form id="formReset" novalidate>
+            <input type="hidden" id="rs_token" value="">
+            <div class="field">
+              <label for="rs_pass">كلمة المرور الجديدة <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-wrap">
+                <i class="lead fas fa-lock" aria-hidden="true"></i>
+                <input type="password" id="rs_pass" autocomplete="new-password" required placeholder="8+ أحرف وأرقام" dir="ltr">
+                <button type="button" class="toggle-pass" data-toggle="rs_pass" aria-label="إظهار كلمة المرور">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+              <p class="err" id="rs_pass_err">كلمة المرور: 8 أحرف على الأقل وتتضمن حرفاً ورقماً.</p>
+            </div>
+            <div class="field">
+              <label for="rs_pass2">تأكيد كلمة المرور <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-wrap">
+                <i class="lead fas fa-shield-halved" aria-hidden="true"></i>
+                <input type="password" id="rs_pass2" autocomplete="new-password" required placeholder="أعد إدخال كلمة المرور" dir="ltr">
+              </div>
+              <p class="err" id="rs_pass2_err">كلمتا المرور غير متطابقتين.</p>
+            </div>
+            <button type="submit" class="btn-primary" id="btnReset">حفظ كلمة المرور</button>
+          </form>
+          <p class="switch-line">
+            <button type="button" data-go="login">العودة لتسجيل الدخول</button>
+          </p>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ============================================================
+     VIEW: ACCOUNT
+     ============================================================ -->
+<div class="ek-view" id="ek-view-account" hidden>
+  <div id="gate">
+    <div>
+      <div class="spinner" role="status" aria-label="جارٍ التحقق من الجلسة"></div>
+      <p style="color:var(--muted);font-size:.85rem;">جارٍ التحقق من جلستك...</p>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand-row" href="#/home">
+      <div class="brand-logo" aria-hidden="true">EK</div>
+      <div>
+        <div class="brand-name">EL KOT</div>
+        <div class="brand-sub">Automotive Palace</div>
+      </div>
+    </a>
+    <a class="back" href="#/catalog"><i class="fas fa-car"></i> تصفح السيارات</a>
+  </header>
+
+  <div class="wrap">
+    <div class="acct-grid">
+      <aside class="side">
+        <div class="side-user">
+          <div class="avatar" id="acctAvatar" aria-hidden="true">…</div>
+          <div>
+            <b id="acctName">—</b>
+            <small id="acctEmail">—</small>
+          </div>
+        </div>
+        <nav aria-label="أقسام الحساب">
+          <a href="#profile" data-tab="profile" class="active"><i class="fas fa-id-card"></i> الملف الشخصي</a>
+          <a href="#orders" data-tab="orders"><i class="fas fa-receipt"></i> طلباتي</a>
+          <a href="#favorites" data-tab="favorites"><i class="fas fa-heart"></i> السيارات المفضلة</a>
+          <a href="#requests" data-tab="requests"><i class="fas fa-envelope-open-text"></i> طلبات التواصل</a>
+          <a href="#settings" data-tab="settings"><i class="fas fa-cog"></i> إعدادات الحساب</a>
+          <button type="button" class="danger" id="btnLogout">
+            <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+          </button>
+        </nav>
+      </aside>
+
+      <main>
+        <div id="pageAlert" class="alert" role="alert"></div>
+
+        <!-- PROFILE -->
+        <section id="panel-profile" class="panel active" aria-labelledby="hProfile">
+          <div class="card-box">
+            <h2 id="hProfile"><i class="fas fa-id-card"></i> الملف الشخصي</h2>
+            <form id="formProfile" novalidate>
+              <div class="row2">
+                <div class="field">
+                  <label for="pf_name">الاسم الكامل</label>
+                  <input type="text" id="pf_name" autocomplete="name" minlength="2" required>
+                </div>
+                <div class="field">
+                  <label for="pf_phone">رقم الهاتف</label>
+                  <input type="tel" id="pf_phone" autocomplete="tel" dir="ltr" placeholder="01xxxxxxxxx">
+                </div>
+              </div>
+              <div class="field">
+                <label for="pf_email">البريد الإلكتروني</label>
+                <input type="email" id="pf_email" disabled>
+                <small style="color:var(--muted);">لا يمكن تغيير البريد الإلكتروني من هنا.</small>
+              </div>
+              <button type="submit" class="btn btn-gold" id="btnProfile">
+                <i class="fas fa-save"></i> حفظ التغييرات
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ORDERS -->
+        <section id="panel-orders" class="panel" aria-labelledby="hOrders">
+          <div class="card-box">
+            <h2 id="hOrders"><i class="fas fa-receipt"></i> طلباتي</h2>
+            <div id="ordersList" aria-live="polite">
+              <div class="skel"></div><div class="skel"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FAVORITES -->
+        <section id="panel-favorites" class="panel" aria-labelledby="hFavs">
+          <div class="card-box">
+            <h2 id="hFavs"><i class="fas fa-heart"></i> السيارات المفضلة</h2>
+            <div id="favsList" aria-live="polite">
+              <div class="skel"></div><div class="skel"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- REQUESTS -->
+        <section id="panel-requests" class="panel" aria-labelledby="hReq">
+          <div class="card-box">
+            <h2 id="hReq"><i class="fas fa-envelope-open-text"></i> طلبات التواصل</h2>
+            <div id="reqsList" aria-live="polite"><div class="skel"></div></div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section id="panel-settings" class="panel" aria-labelledby="hSet">
+          <div class="card-box">
+            <h2 id="hSet"><i class="fas fa-lock"></i> تغيير كلمة المرور</h2>
+            <div id="setAlert" class="alert" role="alert"></div>
+            <form id="formPassword" novalidate>
+              <div class="field">
+                <label for="pw_cur">كلمة المرور الحالية</label>
+                <input type="password" id="pw_cur" autocomplete="current-password" required dir="ltr">
+              </div>
+              <div class="row2">
+                <div class="field">
+                  <label for="pw_new">كلمة المرور الجديدة</label>
+                  <input type="password" id="pw_new" autocomplete="new-password" required dir="ltr">
+                </div>
+                <div class="field">
+                  <label for="pw_new2">تأكيد كلمة المرور</label>
+                  <input type="password" id="pw_new2" autocomplete="new-password" required dir="ltr">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-gold" id="btnPassword">
+                <i class="fas fa-key"></i> تحديث كلمة المرور
+              </button>
+            </form>
+          </div>
+          <div class="card-box">
+            <h2><i class="fas fa-info-circle"></i> معلومات الحساب</h2>
+            <div class="set-row"><div><b>طريقة التسجيل</b><small id="setProvider">—</small></div></div>
+            <div class="set-row"><div><b>البريد مُوثّق</b><small id="setVerified">—</small></div></div>
+            <div class="set-row"><div><b>عضو منذ</b><small id="setSince">—</small></div></div>
+            <div class="set-row"><div><b>آخر دخول</b><small id="setLast">—</small></div></div>
+            <div class="set-row">
+              <div>
+                <b>تسجيل الخروج من كل الأجهزة</b>
+                <small>سيتم إبطال كل الجلسات النشطة</small>
+              </div>
+              <button type="button" class="btn btn-danger" id="btnLogoutAll">
+                <i class="fas fa-power-off"></i> إبطال الكل
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     VIEW: ADMIN
+     ============================================================ -->
+<div class="ek-view" id="ek-view-admin" hidden>
+  <div id="loginBox">
+    <h2>دخول الإدارة 🔐</h2>
+    <p style="color:var(--muted);font-size:.85rem;">
+      admin@elkot.com / 123456
+    </p>
+    <br>
+    <input id="l_email" placeholder="Email">
+    <input id="l_pass" type="password" placeholder="Password">
+    <button class="btn" id="loginBtn" style="width:100%;">دخول</button>
+    <p id="l_err" style="color:#e74c3c;"></p>
+  </div>
+
+  <div id="dash" class="layout hidden">
+    <div class="side">
+      <h3 style="color:var(--gold);">EL KOT • Admin</h3><br>
+      <a href="#" data-tab="overview" class="active">الملخص</a>
+      <a href="#" data-tab="cars">السيارات</a>
+      <a href="#" data-tab="orders">الطلبات</a>
+      <a href="#" data-tab="messages">الرسائل</a>
+      <a href="#" data-tab="customers">العملاء</a>
+      <a href="#" id="logoutBtn">تسجيل خروج</a>
+    </div>
+    <div class="main">
+      <h2 id="tabTitle">الملخص</h2>
+      <div id="tab-overview"><div class="cards" id="stats"></div></div>
+      <div id="tab-cars" class="hidden">
+        <div class="toolbar">
+          <input id="carSearch" placeholder="بحث..." style="max-width:220px;">
+          <select id="carStatus" style="max-width:180px;">
+            <option value="">كل الحالات</option>
+            <option>AVAILABLE</option>
+            <option>RESERVED</option>
+            <option>SOLD</option>
+          </select>
+          <button class="btn" id="carSearchBtn">بحث</button>
+          <button class="btn" id="addCarBtn">+ سيارة جديدة</button>
+        </div>
+        <div id="carForm" class="hidden" style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:14px;">
+          <h3 id="carFormTitle">إضافة سيارة</h3>
+          <input id="c_brand" placeholder="Brand *">
+          <input id="c_model" placeholder="Model *">
+          <input id="c_year" type="number" placeholder="Year *">
+          <input id="c_price" type="number" placeholder="Price *">
+          <input id="c_sale" type="number" placeholder="Sale price (اختياري)">
+          <input id="c_disc" type="number" placeholder="Discount %">
+          <input id="c_engine" placeholder="Engine">
+          <input id="c_trans" placeholder="Transmission">
+          <input id="c_fuel" placeholder="Fuel">
+          <input id="c_img" placeholder="Image URL (primary)">
+          <input id="c_color" placeholder="Color">
+          <input id="c_imgs" placeholder="صور إضافية (افصل بين الروابط بفاصلة ,)">
+          <label style="font-size:.85rem;">أو ارفع صوراً من جهازك (حتى 10):</label>
+          <input id="c_files" type="file" accept="image/*" multiple>
+          <div id="imgList" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;"></div>
+          <select id="c_cat">
+            <option value="NEW">NEW</option>
+            <option value="USED">USED</option>
+            <option value="FEATURED">FEATURED</option>
+          </select>
+          <select id="c_cond">
+            <option value="NEW">NEW</option>
+            <option value="USED">USED</option>
+          </select>
+          <select id="c_status">
+            <option value="AVAILABLE">AVAILABLE</option>
+            <option value="RESERVED">RESERVED</option>
+            <option value="SOLD">SOLD</option>
+          </select>
+          <label style="font-size:.85rem;">
+            <input type="checkbox" id="c_feat" style="width:auto;"> مميزة
+          </label>
+          <button class="btn" id="saveCarBtn">حفظ</button>
+        </div>
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>السيارة</th><th>السعر</th><th>الحالة</th><th>إجراءات</th></tr>
+            </thead>
+            <tbody id="carsBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="tab-orders" class="hidden">
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>رقم</th><th>عميل</th><th>سيارة</th><th>إجمالي</th><th>دفع</th><th>حالة</th><th>تحديث</th></tr>
+            </thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="tab-messages" class="hidden">
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>الاسم</th><th>تواصل</th><th>رسالة</th><th>حالة</th></tr>
+            </thead>
+            <tbody id="msgBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="tab-customers" class="hidden">
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>الاسم</th><th>هاتف</th><th>بريد</th><th>طلبات</th></tr>
+            </thead>
+            <tbody id="custBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SCRIPTS & API LINKING (الربط بين الـ HTML والـ Backend/API)
+     ============================================================ -->
+<script>
+// EL KOT — auth state (API connector moved to elkot-core.js)
+function checkAuthState() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlToken = urlParams.get('token');
+  const urlName = urlParams.get('name');
+  if (urlToken) {
+    localStorage.setItem('elkot_token', urlToken);
+    if (urlName) localStorage.setItem('elkot_name', urlName);
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+  const token = localStorage.getItem('elkot_token');
+  const name = localStorage.getItem('elkot_name');
+  const navUserName = document.getElementById('navUserName');
+  if (navUserName) navUserName.textContent = token ? (name ? 'أهلاً، ' + name : 'حسابي') : 'تسجيل الدخول';
+}
+document.addEventListener('DOMContentLoaded', checkAuthState);
+</script>
+
+<!-- سكريبت الواجهة الأساسي الخاص بك -->
+<script src="elkot-core.js"></script>
+<script src="script.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

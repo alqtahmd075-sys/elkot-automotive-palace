@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل الدخول — EL KOT</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Cairo', sans-serif; background: #080A0E; color: #EDE8DA; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+  .login-box { background: #161B25; padding: 40px; border-radius: 20px; border: 1px solid rgba(201,168,76,0.3); width: 100%; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center; }
+  .login-box h2 { color: #C9A84C; margin-bottom: 20px; }
+  .input-group { margin-bottom: 15px; text-align: right; }
+  .input-group label { display: block; margin-bottom: 5px; font-size: 14px; color: #8A8880; }
+  .input-group input { width: 100%; padding: 12px; background: #0E1117; border: 1px solid #333; border-radius: 10px; color: #fff; outline: none; box-sizing: border-box; }
+  .input-group input:focus { border-color: #C9A84C; }
+  .btn-main { width: 100%; padding: 12px; background: linear-gradient(135deg, #C9A84C, #8B6914); color: #000; border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 10px; }
+  .toggle-link { display: block; margin-top: 15px; color: #C9A84C; text-decoration: none; font-size: 14px; cursor: pointer; }
+  .error-msg { color:brown; font-size: 14px; margin-top: 10px; display: none; }
+  .back-home { display: block; margin-top: 20px; color: #8A8880; text-decoration: none; font-size: 14px; }
+  .back-home:hover { color: #C9A84C; }
+  
+  /* تنسيق أزرار السوشيال ميديا */
+  .divider { display: flex; align-items: center; margin: 20px 0; color: #555; }
+  .divider::before, .divider::after { content: ""; flex: 1; border-bottom: 1px solid #333; }
+  .divider span { padding: 0 10px; font-size: 12px; }
+  .social-btns { display: flex; gap: 10px; }
+  .btn-social { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border: none; border-radius: 10px; font-family: inherit; font-weight: bold; cursor: pointer; font-size: 14px; transition: 0.3s; }
+  .btn-google { background: #fff; color: #333; }
+  .btn-google:hover { background: #eee; }
+  .btn-facebook { background: #1877F2; color: #fff; }
+  .btn-facebook:hover { background: #166fe5; }
+</style>
+</head>
+<body>
+
+<div class="login-box">
+  <h2 id="formTitle">تسجيل الدخول</h2>
+  
+  <form id="authForm">
+    <div class="input-group" id="nameGroup" style="display: none;">
+      <label>الاسم بالكامل</label>
+      <input type="text" id="name" placeholder="أحمد محمد">
+    </div>
+    <div class="input-group">
+      <label>البريد الإلكتروني</label>
+      <input type="email" id="email" required placeholder="you@email.com" dir="ltr">
+    </div>
+    <div class="input-group">
+      <label>كلمة المرور</label>
+      <input type="password" id="password" required placeholder="********" dir="ltr">
+    </div>
+    
+    <p id="errorMsg" class="error-msg"></p>
+    
+    <button type="submit" class="btn-main" id="submitBtn">دخول</button>
+  </form>
+
+  <p class="toggle-link" id="toggleForm">ليس لديك حساب؟ إنشاء حساب جديد</p>
+  
+  <div class="divider"><span>أو</span></div>
+  
+  <!-- أزرار السوشيال ميديا -->
+  <div class="social-btns">
+    <button class="btn-social btn-google" onclick="socialLogin('google')">
+      <i class="fab fa-google" style="color: #EA4335;"></i> جوجل
+    </button>
+    <button class="btn-social btn-facebook" onclick="socialLogin('facebook')">
+      <i class="fab fa-facebook-f"></i> فيسبوك
+    </button>
+  </div>
+
+  <a href="index.html" class="back-home"><i class="fas fa-arrow-right"></i> العودة للموقع</a>
+</div>
+
+<script>
+  let isLoginMode = true;
+  // تحديد مسار الـ API
+  const API = '/api'; 
+
+  document.getElementById('toggleForm').addEventListener('click', () => {
+    isLoginMode = !isLoginMode;
+    document.getElementById('formTitle').textContent = isLoginMode ? 'تسجيل الدخول' : 'إنشاء حساب';
+    document.getElementById('submitBtn').textContent = isLoginMode ? 'دخول' : 'إنشاء الحساب';
+    document.getElementById('nameGroup').style.display = isLoginMode ? 'none' : 'block';
+    document.getElementById('toggleForm').textContent = isLoginMode ? 'ليس لديك حساب؟ إنشاء حساب جديد' : 'لديك حساب بالفعل؟ تسجيل الدخول';
+    document.getElementById('errorMsg').style.display = 'none';
+  });
+
+  document.getElementById('authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const name = document.getElementById('name').value;
+    const errorMsg = document.getElementById('errorMsg');
+    
+    errorMsg.style.display = 'none';
+    const endpoint = isLoginMode ? '/login' : '/register';
+    const payload = isLoginMode ? { email, password } : { name, email, password };
+
+    try {
+      const res = await fetch(API + endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      
+      if (!res.ok) throw new Error(data.message || 'حدث خطأ');
+      
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('userName', data.user.name);
+      alert('تم بنجاح! جاري تحويلك...');
+      window.location.href = 'index.html'; 
+    } catch (err) {
+      // لو السيرفر مش شغال
+      if (err.message === 'Failed to fetch') {
+        errorMsg.textContent = 'لا يمكن الاتصال بالسيرفر، تأكد من تشغيله.';
+      } else {
+        errorMsg.textContent = err.message;
+      }
+      errorMsg.style.display = 'block';
+    }
+  });
+
+  // دالة دخول السوشيال ميديا
+  function socialLogin(provider) {
+    // بنبعت السيرفر عشان يعمل الحساب ويحولنا للصفحة الرئيسية
+    window.location.href = API + '/auth/' + provider;
+  }
+</script>
+
+</body>
+</html>

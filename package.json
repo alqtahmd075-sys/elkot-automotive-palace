@@ -1,0 +1,43 @@
+{
+  "name": "el-kot-luxury-motors",
+  "version": "1.0.0",
+  "description": "El Kot Automotive Palace — Full-stack luxury car dealership (Express + SQLite + Vanilla JS SPA, Arabic RTL)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "seed": "node seed.js",
+    "check": "node --check server.js && node --check elkot-core.js && node --check admin.js && node --check script.js"
+  },
+  "keywords": [
+    "luxury",
+    "cars",
+    "react",
+    "node",
+    "express",
+    "sqlite",
+    "el-kot",
+    "egypt"
+  ],
+  "author": "EL KOT Luxury Motors <alqtahmd070@gmail.com>",
+  "license": "ISC",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "axios": "^1.7.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.0",
+    "express": "^4.19.0",
+    "express-session": "^1.18.0",
+    "google-auth-library": "^9.0.0",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "nodemon": "^3.0.2"
+  }
+}
