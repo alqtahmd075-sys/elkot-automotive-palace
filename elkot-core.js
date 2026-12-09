@@ -155,7 +155,7 @@
             ${(c.features || []).length ? `<ul class="feats">${c.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
             <div style="display:flex;gap:10px;flex-wrap:wrap">
               <button class="btn-buy" id="buyNow">اشترِ الآن</button>
-              <a class="btn-ghost" href="https://wa.me/201202202200" target="_blank">واتساب</a>
+              <a class="btn-ghost" href="https://wa.me/201202022003" target="_blank">واتساب</a>
             </div>
           </div>
         </div>`;
@@ -267,7 +267,7 @@
         document.getElementById('successBox').innerHTML = `<div class="row"><span>رقم الطلب</span><b>${esc(o.orderNumber)}</b></div>
           <div class="row"><span>السيارة</span><b>${esc(car.brand)} ${esc(car.name || car.model)}</b></div>
           <div class="row"><span>الإجمالي</span><b>${fmt(o.totalAmount)}</b></div>`;
-        document.getElementById('sWa').href = `https://wa.me/201202202200?text=${encodeURIComponent('طلبي رقم ' + o.orderNumber + ' — ' + car.brand + ' ' + (car.name || car.model))}`;
+        document.getElementById('sWa').href = `https://wa.me/201202022003?text=${encodeURIComponent('طلبي رقم ' + o.orderNumber + ' — ' + car.brand + ' ' + (car.name || car.model))}`;
       } catch (e) {
         err.textContent = e.message; err.style.display = 'block';
       }

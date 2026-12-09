@@ -39,8 +39,8 @@ app.use(session({
 }));
 
 // uploads dir (multipart kept minimal — base64/URL flow supported by admin)
-const UPLOAD_DIR = path.join(__dirname, 'uploads');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const UPLOAD_DIR = process.env.UPLOAD_DIR || (process.env.VERCEL ? '/tmp/uploads' : path.join(__dirname, 'uploads'));
+try { fs.mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (_) { /* read-only fs on serverless hosts */ }
 app.use('/uploads', express.static(UPLOAD_DIR));
 
 // never serve private/server-side files from the static root
@@ -374,9 +374,11 @@ app.post('/api/upload/multiple', adminRequired, (req, res) => {
 // SPA fallback for extension-less routes
 app.get(/^\/(?!api|uploads).*/, (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
-app.listen(PORT, () => {
+if (require.main === module) app.listen(PORT, () => {
   console.log('=================================');
   console.log(`🚀 السيرفر شغال على: http://localhost:${PORT}`);
   console.log('👑 Admin: admin@elkot.com (password set by ADMIN_PASSWORD)');
   console.log('=================================');
 });
+
+module.exports = app;
