@@ -95,10 +95,11 @@ function initDB() {
 function seedAdmin() {
   const row = db.prepare(`SELECT id FROM users WHERE email = ?`).get('admin@elkot.com');
   if (!row) {
-    const hash = bcrypt.hashSync('123456', 10);
+    const initial = process.env.ADMIN_PASSWORD || require('crypto').randomBytes(12).toString('base64url');
+    const hash = bcrypt.hashSync(initial, 10);
     db.prepare(`INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, 'ADMIN')`)
       .run('أحمد القط', 'admin@elkot.com', hash);
-    console.log('👑 تم إنشاء حساب الأدمن: admin@elkot.com / 123456');
+    console.log('👑 Admin account created: admin@elkot.com (password from ADMIN_PASSWORD)');
   }
 }
 

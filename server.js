@@ -377,6 +377,6 @@ app.get(/^\/(?!api|uploads).*/, (_req, res) => res.sendFile(path.join(__dirname,
 app.listen(PORT, () => {
   console.log('=================================');
   console.log(`🚀 السيرفر شغال على: http://localhost:${PORT}`);
-  console.log('👑 الأدمن: admin@elkot.com / 123456');
+  console.log('👑 Admin: admin@elkot.com (password set by ADMIN_PASSWORD)');
   console.log('=================================');
 });
