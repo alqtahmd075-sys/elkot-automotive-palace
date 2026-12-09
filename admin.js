@@ -1,4 +1,5 @@
 (function () {
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const token = () => localStorage.getItem('elkot_token');
 let booted = false;
 document.getElementById('loginBtn').onclick = async () => {
@@ -22,14 +23,14 @@ document.getElementById('tabTitle').textContent = a.textContent;
 async function loadStats() {
 try { const r = await ElKot.api('/admin/dashboard'); const d = r.data;
 stats.innerHTML = [['سيارات',d.totalVehicles],['متاح',d.available],['محجوز',d.reserved],['مباع',d.sold],['طلبات',d.totalOrders],['معلقة',d.pendingOrders],['مكتملة',d.completedOrders],['رسائل',d.newMessages]].map(([l,v])=>`<div class="stat"><div>${l}</div><b>${v}</b></div>`).join('');
-} catch (e) { stats.innerHTML = 'خطأ: '+e.message; }
+} catch (e) { stats.innerHTML = 'خطأ: ' + esc(e.message); }
 }
 
 let editingId = null;
 async function loadCars() {
 const s = carSearch.value || ''; const st = carStatus.value || '';
 const r = await ElKot.api(`/cars?search=${encodeURIComponent(s)}${st ? '&status='+st : ''}&limit=50`);
-carsBody.innerHTML = r.data.map(v => `<tr><td>${v.brand} ${v.model} ${v.year}</td><td>${ElKot.fmt(ElKot.finalPrice(v))}</td><td>${v.status}</td><td><button class="btn" onclick="editCar('${v.id}')">تعديل</button> <button class="danger" onclick="delCar('${v.id}')">حذف</button> <button class="btn" onclick="dupCar('${v.id}')">نسخ</button></td></tr>`).join('');
+carsBody.innerHTML = r.data.map(v => `<tr><td>${esc(v.brand)} ${esc(v.model)} ${esc(v.year)}</td><td>${ElKot.fmt(ElKot.finalPrice(v))}</td><td>${esc(v.status)}</td><td><button class="btn" onclick="editCar('${v.id}')">تعديل</button> <button class="danger" onclick="delCar('${v.id}')">حذف</button> <button class="btn" onclick="dupCar('${v.id}')">نسخ</button></td></tr>`).join('');
 window._cars = Object.fromEntries(r.data.map(v => [v.id, v]));
 }
 carSearchBtn.onclick = loadCars;
@@ -46,7 +47,7 @@ window._primaryIdx = 0;
 function paintImgList(items) {
   window._imgItems = items.slice();
   window._primaryIdx = Math.max(0, items.findIndex(i => i.primary));
-  imgList.innerHTML = items.map((it, i) => `<div style="position:relative"><img src="${it.url}" style="width:90px;height:64px;object-fit:cover;border-radius:8px;border:${i === window._primaryIdx ? '3px solid var(--gold)' : '1px solid var(--border)'}" onerror="this.style.opacity=.3"><button onclick="setPrimary(${i})" style="position:absolute;bottom:2px;right:2px;font-size:.65rem">${i === window._primaryIdx ? '★' : '☆'}</button><button onclick="delImg(${i})" style="position:absolute;top:2px;left:2px;font-size:.65rem">✕</button></div>`).join('');
+  imgList.innerHTML = items.map((it, i) => `<div style="position:relative"><img src="${esc(it.url)}" style="width:90px;height:64px;object-fit:cover;border-radius:8px;border:${i === window._primaryIdx ? '3px solid var(--gold)' : '1px solid var(--border)'}" onerror="this.style.opacity=.3"><button onclick="setPrimary(${i})" style="position:absolute;bottom:2px;right:2px;font-size:.65rem">${i === window._primaryIdx ? '★' : '☆'}</button><button onclick="delImg(${i})" style="position:absolute;top:2px;left:2px;font-size:.65rem">✕</button></div>`).join('');
 }
 window.setPrimary = (i) => { window._primaryIdx = i; syncImgInputs(); paintImgList(window._imgItems); };
 window.delImg = (i) => { window._imgItems.splice(i, 1); if (window._primaryIdx >= window._imgItems.length) window._primaryIdx = 0; syncImgInputs(); paintImgList(window._imgItems); };
@@ -79,17 +80,17 @@ carForm.classList.add('hidden'); loadCars(); loadStats();
 };
 async function loadOrders() {
 const r = await ElKot.api('/orders?limit=50');
-ordersBody.innerHTML = r.data.map(o => `<tr><td>${o.orderNumber}</td><td>${o.customer.name}<br>${o.customer.phone}</td><td>${o.vehicle.brand} ${o.vehicle.model}</td><td>${ElKot.fmt(o.totalAmount)}</td><td>${o.paymentMethod}/${o.paymentStatus}</td><td>${o.orderStatus}</td><td><select onchange="setOrder('${o.id}',this.value)"><option value="">--</option><option>PENDING</option><option>CONFIRMED</option><option>RESERVED</option><option>PROCESSING</option><option>COMPLETED</option><option>CANCELLED</option></select></td></tr>`).join('');
+ordersBody.innerHTML = r.data.map(o => `<tr><td>${esc(o.orderNumber)}</td><td>${esc(o.customer.name)}<br>${esc(o.customer.phone)}</td><td>${esc(o.vehicle.brand)} ${esc(o.vehicle.model)}</td><td>${ElKot.fmt(o.totalAmount)}</td><td>${esc(o.paymentMethod)}/${esc(o.paymentStatus)}</td><td>${esc(o.orderStatus)}</td><td><select onchange="setOrder('${o.id}',this.value)"><option value="">--</option><option>PENDING</option><option>CONFIRMED</option><option>RESERVED</option><option>PROCESSING</option><option>COMPLETED</option><option>CANCELLED</option></select></td></tr>`).join('');
 }
 window.setOrder = async (id,s) => { if(!s)return; await ElKot.api('/orders/'+id+'/status',{method:'PUT',body:JSON.stringify({orderStatus:s})}); loadOrders(); loadStats(); };
 async function loadMsgs() {
 const r = await ElKot.api('/contact');
-msgBody.innerHTML = r.data.map(m => `<tr><td>${m.name}</td><td>${m.email}<br>${m.phone||''}</td><td>${(m.message||'').slice(0,120)}</td><td><select onchange="setMsg('${m.id}',this.value)"><option>${m.status}</option><option>NEW</option><option>READ</option><option>REPLIED</option><option>CLOSED</option></select></td></tr>`).join('');
+msgBody.innerHTML = r.data.map(m => `<tr><td>${esc(m.name)}</td><td>${esc(m.email)}<br>${esc(m.phone||'')}</td><td>${esc((m.message||'').slice(0,120))}</td><td><select onchange="setMsg('${m.id}',this.value)"><option>${esc(m.status)}</option><option>NEW</option><option>READ</option><option>REPLIED</option><option>CLOSED</option></select></td></tr>`).join('');
 }
 window.setMsg = async (id,s) => { await ElKot.api('/contact/'+id,{method:'PUT',body:JSON.stringify({status:s})}); loadMsgs(); loadStats(); };
 async function loadCusts() {
 const r = await ElKot.api('/admin/customers');
-custBody.innerHTML = r.data.map(c => `<tr><td>${c.name}</td><td>${c.phone}</td><td>${c.email||'-'}</td><td>${c.orders.length}</td></tr>`).join('');
+custBody.innerHTML = r.data.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.email||'-')}</td><td>${c.orders.length}</td></tr>`).join('');
 }
 
 // --- activation (router hook for the merged index.html) ---------------

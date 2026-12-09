@@ -3,9 +3,10 @@
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
   // استلام التوكن لو المستخدم رجع من جوجل/فيسبوك
+  const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
   const urlParams = new URLSearchParams(window.location.search);
-  const token = urlParams.get('token');
-  const name = urlParams.get('name');
+  const token = hashParams.get('token') || urlParams.get('token');
+  const name = hashParams.get('name') || urlParams.get('name');
 
   if (token && name) {
     localStorage.setItem('token', token);

@@ -109,6 +109,7 @@
       if (!res.ok) throw new Error(data.message || 'حدث خطأ');
       
       localStorage.setItem('token', data.token);
+      localStorage.setItem('elkot_token', data.token);
       localStorage.setItem('userName', data.user.name);
       alert('تم بنجاح! جاري تحويلك...');
       window.location.href = 'index.html'; 

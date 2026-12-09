@@ -182,6 +182,12 @@ const DDL = [
     key TEXT PRIMARY KEY,
     value TEXT
   )`,
+  `CREATE TABLE IF NOT EXISTS login_attempts (
+    email TEXT PRIMARY KEY,
+    count INTEGER DEFAULT 0,
+    first_at TEXT,
+    blocked_until TEXT
+  )`,
 ];
 
 async function initDB() {

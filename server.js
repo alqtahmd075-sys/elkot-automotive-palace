@@ -27,15 +27,49 @@ const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET);
 // ------------------------------------------------------------
 // Middlewares
 // ------------------------------------------------------------
-app.use(helmet({ contentSecurityPolicy: false }));
-app.use(cors({ origin: true, credentials: true }));
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'"],   // the SPA uses inline onclick handlers
+      scriptSrcAttr: ["'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:', 'https:'],
+      connectSrc: ["'self'"],
+      fontSrc: ["'self'", 'data:', 'https:'],
+      objectSrc: ["'none'"],
+      frameAncestors: ["'none'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
+      upgradeInsecureRequests: [],
+    },
+  },
+  crossOriginEmbedderPolicy: false,
+}));
+// CORS: only this site's own origin (plus anything explicitly listed in ALLOWED_ORIGINS)
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
+  .split(',').map((x) => x.trim()).filter(Boolean)
+  .concat(['https://elkot-automotive-palace.vercel.app']);
+app.use(cors({
+  origin(origin, cb) {
+    if (!origin) return cb(null, true);                      // same-origin / curl
+    if (ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
+    try {
+      const host = new URL(origin).host;
+      if (host === process.env.VERCEL_URL || host.endsWith('.vercel.app')) return cb(null, true);
+    } catch (_) {}
+    return cb(null, false);
+  },
+  credentials: true,
+}));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(session({
   secret: process.env.SESSION_SECRET || 'elkot_secret_key_2026',
   resave: false,
   saveUninitialized: false,
-  cookie: { secure: false },
+  cookie: { httpOnly: true, sameSite: 'lax', secure: !!process.env.VERCEL },
 }));
 
 // uploads dir (multipart kept minimal — base64/URL flow supported by admin)
@@ -44,11 +78,14 @@ try { fs.mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (_) { /* read-only 
 app.use('/uploads', express.static(UPLOAD_DIR));
 
 // never serve private/server-side files from the static root
-const PRIVATE_FILE = /\.(db|db-wal|db-shm|sqlite|sqlite3|env|log|json|lock|md)$/i;
-const PRIVATE_PATH = /^\/(\.|server\/|server\.js$|database\.js$|seed\.js$)/;
+const PRIVATE_FILE = /\.(db|db-wal|db-shm|sqlite|sqlite3|env|log|json|lock|md|map|ts|js)$/i;
+const PRIVATE_PATH = /^\/(\.|server\/|node_modules\/|seed\.js$|package\.json$)/;
+const API_SOURCE = /^\/api\/.*\.(js|ts|map|json)$/i;
+const PUBLIC_JS = /^\/(elkot-core|script|admin)\.js$/;
 app.use((req, res, next) => {
   const p = decodeURIComponent(req.path);
-  if (PRIVATE_FILE.test(p) || PRIVATE_PATH.test(p)) return res.status(404).type('text/plain').send('Not found');
+  if (PUBLIC_JS.test(p)) return next();
+  if (PRIVATE_FILE.test(p) || PRIVATE_PATH.test(p) || API_SOURCE.test(p)) return res.status(404).type('text/plain').send('Not found');
   next();
 });
 
@@ -64,13 +101,13 @@ const dbInit = () => (dbReady || (dbReady = initDB().catch((e) => { dbReady = nu
 // ------------------------------------------------------------
 // Helpers
 // ------------------------------------------------------------
-const sign = (user) => jwt.sign({ id: user.id, role: user.role || 'USER' }, JWT_SECRET, { expiresIn: '7d' });
+const sign = (user) => jwt.sign({ id: user.id, role: user.role || 'USER' }, JWT_SECRET, { expiresIn: '7d', algorithm: 'HS256' });
 const pubUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role || 'USER' });
 
 function authOptional(req, _res, next) {
   const h = req.headers.authorization || '';
   if (h.startsWith('Bearer ')) {
-    try { req.user = jwt.verify(h.slice(7), JWT_SECRET); } catch (_) {}
+    try { req.user = jwt.verify(h.slice(7), JWT_SECRET, { algorithms: ['HS256'] }); } catch (_) {}
   }
   next();
 }
@@ -96,9 +133,65 @@ app.use('/api', authOptional);
 const finalPrice = (c) => (c.salePrice != null ? c.salePrice : c.price);
 
 // ------------------------------------------------------------
+// Abuse protection
+//   * per-IP fixed-window throttle (in memory, per instance)
+//   * login throttle in the database so it holds across instances
+// ------------------------------------------------------------
+const clientIp = (req) =>
+  (String(req.headers['x-forwarded-for'] || '').split(',')[0] || '').trim() || req.ip || 'unknown';
+
+const buckets = new Map();
+function rateLimit(req, name, max, windowMs) {
+  const key = name + ':' + clientIp(req);
+  const now = Date.now();
+  let rec = buckets.get(key);
+  if (!rec || now > rec.reset) rec = { count: 0, reset: now + windowMs };
+  rec.count += 1;
+  buckets.set(key, rec);
+  if (buckets.size > 5000) for (const [k, v] of buckets) if (now > v.reset) buckets.delete(k);
+  return rec.count <= max;
+}
+const limiter = (name, max, windowMs) => (req, res, next) => {
+  if (rateLimit(req, name, max, windowMs)) return next();
+  res.status(429).json({ success: false, message: 'محاولات كثيرة جداً — استنى شوية وجرب تاني' });
+};
+
+const LOGIN_MAX = 8;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const ts = (v) => {
+  if (!v) return 0;
+  const str = String(v);
+  const t = Date.parse(str.includes('T') ? str : str.replace(' ', 'T') + 'Z');
+  return Number.isFinite(t) ? t : 0;
+};
+async function loginBlocked(email) {
+  const row = await db.prepare('SELECT count, first_at, blocked_until FROM login_attempts WHERE email = ?').get(String(email || '').toLowerCase());
+  if (!row) return false;
+  return ts(row.blocked_until) > Date.now();
+}
+async function bumpLoginFailure(email) {
+  const key = String(email || '').toLowerCase();
+  const now = Date.now();
+  const row = await db.prepare('SELECT count, first_at FROM login_attempts WHERE email = ?').get(key);
+  let count = 1;
+  let firstAt = now;
+  if (row) {
+    const first = ts(row.first_at);
+    if (first && now - first < LOGIN_WINDOW_MS) { count = Number(row.count || 0) + 1; firstAt = first; }
+  }
+  const blockedUntil = count >= LOGIN_MAX ? new Date(now + LOGIN_WINDOW_MS).toISOString() : null;
+  await db.prepare(`INSERT INTO login_attempts (email, count, first_at, blocked_until) VALUES (?,?,?,?)
+    ON CONFLICT(email) DO UPDATE SET count = excluded.count, first_at = excluded.first_at, blocked_until = excluded.blocked_until`)
+    .run(key, count, new Date(firstAt).toISOString(), blockedUntil);
+}
+async function clearLoginFailures(email) {
+  await db.prepare('DELETE FROM login_attempts WHERE email = ?').run(String(email || '').toLowerCase());
+}
+
+// ------------------------------------------------------------
 // AUTH
 // ------------------------------------------------------------
-app.post('/api/register', async (req, res) => {
+app.post('/api/register', limiter('register', 10, 60 * 60 * 1000), async (req, res) => {
   const { name, email, password } = req.body || {};
   if (!name || !email || !password) return res.status(400).json({ success: false, message: 'يرجى إدخال جميع البيانات' });
   try {
@@ -111,22 +204,42 @@ app.post('/api/register', async (req, res) => {
   }
 });
 
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', limiter('login', 20, 10 * 60 * 1000), async (req, res) => {
   const { email, password } = req.body || {};
-  const user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
-  if (!user || !user.password) return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' });
-  const ok = await bcrypt.compare(password, user.password);
-  if (!ok) return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' });
-  res.json({ success: true, token: sign(user), user: pubUser(user) });
+  if (!email || !password) return res.status(400).json({ success: false, message: 'أدخل البريد وكلمة المرور' });
+  try {
+    if (await loginBlocked(email)) {
+      return res.status(429).json({ success: false, message: 'محاولات دخول كثيرة — استنى ربع ساعة وجرب تاني' });
+    }
+    const user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    if (!user || !user.password) { await bumpLoginFailure(email); return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' }); }
+    const ok = await bcrypt.compare(password, user.password);
+    if (!ok) { await bumpLoginFailure(email); return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' }); }
+    await clearLoginFailures(email);
+    res.json({ success: true, token: sign(user), user: pubUser(user) });
+  } catch (e) {
+    console.error('login error:', e.message);
+    res.status(500).json({ success: false, message: 'تعذر تسجيل الدخول دلوقتي' });
+  }
 });
 
-app.post('/api/login', async (req, res) => {
+app.post('/api/login', limiter('login', 20, 10 * 60 * 1000), async (req, res) => {
   const { email, password } = req.body || {};
-  const user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
-  if (!user || !user.password) return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' });
-  const ok = await bcrypt.compare(password, user.password);
-  if (!ok) return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' });
-  res.json({ success: true, token: sign(user), user: pubUser(user) });
+  if (!email || !password) return res.status(400).json({ success: false, message: 'أدخل البريد وكلمة المرور' });
+  try {
+    if (await loginBlocked(email)) {
+      return res.status(429).json({ success: false, message: 'محاولات دخول كثيرة — استنى ربع ساعة وجرب تاني' });
+    }
+    const user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    if (!user || !user.password) { await bumpLoginFailure(email); return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' }); }
+    const ok = await bcrypt.compare(password, user.password);
+    if (!ok) { await bumpLoginFailure(email); return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' }); }
+    await clearLoginFailures(email);
+    res.json({ success: true, token: sign(user), user: pubUser(user) });
+  } catch (e) {
+    console.error('login error:', e.message);
+    res.status(500).json({ success: false, message: 'تعذر تسجيل الدخول دلوقتي' });
+  }
 });
 
 app.get('/api/me', authRequired, async (req, res) => {
@@ -158,7 +271,7 @@ app.get('/api/auth/google/callback', async (req, res) => {
       const r = await db.prepare(`INSERT INTO users (name, email, provider, role) VALUES (?, ?, 'google', 'USER')`).run(name, email);
       user = { id: r.lastInsertRowid, name, email, role: 'USER' };
     }
-    res.redirect(`/?token=${sign(user)}&name=${encodeURIComponent(user.name)}`);
+    res.redirect(`/#token=${sign(user)}&name=${encodeURIComponent(user.name)}`);
   } catch (e) {
     console.error('Google Auth Error:', e.message);
     res.redirect('/?error=google_auth_failed');
@@ -190,7 +303,7 @@ app.get('/api/auth/facebook/callback', async (req, res) => {
       const r = await db.prepare(`INSERT INTO users (name, email, provider, role) VALUES (?, ?, 'facebook', 'USER')`).run(name, email);
       user = { id: r.lastInsertRowid, name, email, role: 'USER' };
     }
-    res.redirect(`/?token=${sign(user)}&name=${encodeURIComponent(user.name)}`);
+    res.redirect(`/#token=${sign(user)}&name=${encodeURIComponent(user.name)}`);
   } catch (e) {
     console.error('Facebook Auth Error:', e.response ? e.response.data : e.message);
     res.redirect('/?error=facebook_auth_failed');
@@ -226,7 +339,7 @@ app.get('/api/cars/:id', async (req, res) => {
 // ------------------------------------------------------------
 const orderNumber = () => 'EK-' + Math.random().toString(36).slice(2, 6).toUpperCase() + Date.now().toString().slice(-4);
 
-app.post('/api/orders', async (req, res) => {
+app.post('/api/orders', limiter('order', 15, 10 * 60 * 1000), async (req, res) => {
   const { customer = {}, carId, color, paymentMethod, notes } = req.body || {};
   if (!carId || !customer.name || !customer.phone) {
     return res.status(400).json({ success: false, message: 'الاسم والهاتف والسيارة مطلوبة' });
@@ -242,7 +355,7 @@ app.post('/api/orders', async (req, res) => {
   res.status(201).json({ success: true, data: { ...order, vehicle: mapCar(car) } });
 });
 
-app.get('/api/orders/track/:num', async (req, res) => {
+app.get('/api/orders/track/:num', limiter('track', 40, 60 * 1000), async (req, res) => {
   const o = await db.prepare('SELECT orderNumber, orderStatus, paymentStatus, totalAmount, created_at FROM orders WHERE orderNumber = ?').get(req.params.num);
   if (!o) return res.status(404).json({ success: false, message: 'لا يوجد طلب بهذا الرقم' });
   res.json({ success: true, data: o });
@@ -251,7 +364,7 @@ app.get('/api/orders/track/:num', async (req, res) => {
 // ------------------------------------------------------------
 // CONTACT (public post + admin list/update)
 // ------------------------------------------------------------
-app.post('/api/contact', async (req, res) => {
+app.post('/api/contact', limiter('contact', 8, 10 * 60 * 1000), async (req, res) => {
   const { name, email, phone, subject, message } = req.body || {};
   if (!name || !email || !message || message.length < 5) {
     return res.status(400).json({ success: false, message: 'يرجى إدخال الاسم والبريد ورسالة لا تقل عن 5 أحرف' });
@@ -281,7 +394,8 @@ app.get('/api/admin/dashboard', adminRequired, async (_req, res) => {
       },
     });
   } catch (e) {
-    res.status(500).json({ success: false, message: 'خطأ في قاعدة البيانات: ' + e.message });
+    console.error('db error:', e.message);
+    res.status(500).json({ success: false, message: 'تعذر تنفيذ الطلب دلوقتي' });
   }
 });
 
@@ -295,7 +409,8 @@ app.get('/api/admin/customers', adminRequired, async (_req, res) => {
     })));
     res.json({ success: true, data });
   } catch (e) {
-    res.status(500).json({ success: false, message: 'خطأ في قاعدة البيانات: ' + e.message });
+    console.error('db error:', e.message);
+    res.status(500).json({ success: false, message: 'تعذر تنفيذ الطلب دلوقتي' });
   }
 });
 
@@ -352,7 +467,8 @@ app.get('/api/orders', adminRequired, async (_req, res) => {
     })));
     res.json({ success: true, data });
   } catch (e) {
-    res.status(500).json({ success: false, message: 'خطأ في قاعدة البيانات: ' + e.message });
+    console.error('db error:', e.message);
+    res.status(500).json({ success: false, message: 'تعذر تنفيذ الطلب دلوقتي' });
   }
 });
 
@@ -368,7 +484,8 @@ app.get('/api/contact', adminRequired, async (_req, res) => {
   try {
     res.json({ success: true, data: await db.prepare('SELECT * FROM messages ORDER BY id DESC LIMIT 100').all() });
   } catch (e) {
-    res.status(500).json({ success: false, message: 'خطأ في قاعدة البيانات: ' + e.message });
+    console.error('db error:', e.message);
+    res.status(500).json({ success: false, message: 'تعذر تنفيذ الطلب دلوقتي' });
   }
 });
 
@@ -381,11 +498,25 @@ app.put('/api/contact/:id', adminRequired, async (req, res) => {
 app.post('/api/upload/multiple', adminRequired, (req, res) => {
   try {
     const multer = require('multer');
+    const ALLOWED_MIME = /^image\/(jpeg|png|webp|gif|avif)$/i;
+    const ALLOWED_EXT = /\.(jpe?g|png|webp|gif|avif)$/i;
     const storage = multer.diskStorage({
       destination: UPLOAD_DIR,
-      filename: (_r, file, cb) => cb(null, Date.now() + '-' + file.originalname.replace(/\s+/g, '_')),
+      filename: (_r, file, cb) => {
+        const ext = (String(file.originalname).match(/\.[A-Za-z0-9]+$/) || [''])[0].toLowerCase();
+        const safeExt = ALLOWED_EXT.test(ext) ? ext : '.jpg';
+        cb(null, Date.now() + '-' + require('crypto').randomBytes(8).toString('hex') + safeExt);
+      },
     });
-    const up = multer({ storage }).array('images', 10);
+    const up = multer({
+      storage,
+      limits: { fileSize: 5 * 1024 * 1024, files: 10 },
+      fileFilter: (_r, file, cb) => {
+        const okMime = ALLOWED_MIME.test(file.mimetype || '');
+        const okExt = ALLOWED_EXT.test(String(file.originalname || ''));
+        cb(null, okMime && okExt);
+      },
+    }).array('images', 10);
     up(req, res, (err) => {
       if (err) return res.status(400).json({ success: false, message: err.message });
       res.json({ success: true, urls: (req.files || []).map((f) => '/uploads/' + f.filename) });
