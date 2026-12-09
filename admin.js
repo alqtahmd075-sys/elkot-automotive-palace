@@ -13,8 +13,8 @@ localStorage.removeItem('elkot_token');
 if (window.ElKotRouter) ElKotRouter.go('home'); else location.reload();
 };
 function showDash() { loginBox.classList.add('hidden'); dash.classList.remove('hidden'); loadStats(); loadCars(); loadOrders(); loadMsgs(); loadCusts(); }
-document.querySelectorAll('#view-admin .side a[data-tab]').forEach(a => a.onclick = (e) => {
-e.preventDefault(); document.querySelectorAll('#view-admin .side a').forEach(x => x.classList.remove('active')); a.classList.add('active');
+document.querySelectorAll('#ek-view-admin .side a[data-tab]').forEach(a => a.onclick = (e) => {
+e.preventDefault(); document.querySelectorAll('#ek-view-admin .side a').forEach(x => x.classList.remove('active')); a.classList.add('active');
 ['overview','cars','orders','messages','customers'].forEach(t => document.getElementById('tab-'+t).classList.add('hidden'));
 document.getElementById('tab-'+a.dataset.tab).classList.remove('hidden');
 document.getElementById('tabTitle').textContent = a.textContent;

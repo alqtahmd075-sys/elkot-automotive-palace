@@ -58,7 +58,8 @@ app.use(express.static(__dirname, { extensions: ['html'] }));
 // ------------------------------------------------------------
 // Init DB (tables + seed admin & demo cars)
 // ------------------------------------------------------------
-initDB();
+let dbReady = null;
+const dbInit = () => (dbReady || (dbReady = initDB().catch((e) => { dbReady = null; throw e; })));
 
 // ------------------------------------------------------------
 // Helpers
@@ -77,12 +78,19 @@ function authRequired(req, res, next) {
   if (!req.user) return res.status(401).json({ success: false, message: 'غير مصرح — سجل دخول أولاً' });
   next();
 }
-function adminRequired(req, res, next) {
+async function adminRequired(req, res, next) {
   if (!req.user) return res.status(401).json({ success: false, message: 'غير مصرح' });
-  const row = db.prepare('SELECT role FROM users WHERE id = ?').get(req.user.id);
+  let row;
+  try { row = await db.prepare('SELECT role FROM users WHERE id = ?').get(req.user.id); }
+  catch (e) { return res.status(500).json({ success: false, message: 'خطأ في قاعدة البيانات' }); }
   if (!row || row.role !== 'ADMIN') return res.status(403).json({ success: false, message: 'صلاحيات أدمن مطلوبة' });
   next();
 }
+// every API call waits for the (cached) schema/seed step
+app.use('/api', async (_req, res, next) => {
+  try { await dbInit(); next(); }
+  catch (e) { console.error('DB init error:', e.message); res.status(500).json({ success: false, message: 'قاعدة البيانات غير متاحة حالياً' }); }
+});
 app.use('/api', authOptional);
 
 const finalPrice = (c) => (c.salePrice != null ? c.salePrice : c.price);
@@ -95,7 +103,7 @@ app.post('/api/register', async (req, res) => {
   if (!name || !email || !password) return res.status(400).json({ success: false, message: 'يرجى إدخال جميع البيانات' });
   try {
     const hash = await bcrypt.hash(password, 10);
-    const r = db.prepare(`INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, 'USER')`).run(name, email, hash);
+    const r = await db.prepare(`INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, 'USER')`).run(name, email, hash);
     const user = { id: r.lastInsertRowid, name, email, role: 'USER' };
     res.status(201).json({ success: true, token: sign(user), user: pubUser(user) });
   } catch (e) {
@@ -105,7 +113,7 @@ app.post('/api/register', async (req, res) => {
 
 app.post('/api/auth/login', async (req, res) => {
   const { email, password } = req.body || {};
-  const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  const user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
   if (!user || !user.password) return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' });
   const ok = await bcrypt.compare(password, user.password);
   if (!ok) return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' });
@@ -114,15 +122,15 @@ app.post('/api/auth/login', async (req, res) => {
 
 app.post('/api/login', async (req, res) => {
   const { email, password } = req.body || {};
-  const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  const user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
   if (!user || !user.password) return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' });
   const ok = await bcrypt.compare(password, user.password);
   if (!ok) return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' });
   res.json({ success: true, token: sign(user), user: pubUser(user) });
 });
 
-app.get('/api/me', authRequired, (req, res) => {
-  const u = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+app.get('/api/me', authRequired, async (req, res) => {
+  const u = await db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
   if (!u) return res.status(404).json({ success: false, message: 'المستخدم غير موجود' });
   res.json({ success: true, user: pubUser(u) });
 });
@@ -145,9 +153,9 @@ app.get('/api/auth/google/callback', async (req, res) => {
     googleClient.setCredentials(tokens);
     const ticket = await googleClient.verifyIdToken({ idToken: tokens.id_token, audience: GOOGLE_CLIENT_ID });
     const { email, name } = ticket.getPayload();
-    let user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    let user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
     if (!user) {
-      const r = db.prepare(`INSERT INTO users (name, email, provider, role) VALUES (?, ?, 'google', 'USER')`).run(name, email);
+      const r = await db.prepare(`INSERT INTO users (name, email, provider, role) VALUES (?, ?, 'google', 'USER')`).run(name, email);
       user = { id: r.lastInsertRowid, name, email, role: 'USER' };
     }
     res.redirect(`/?token=${sign(user)}&name=${encodeURIComponent(user.name)}`);
@@ -177,9 +185,9 @@ app.get('/api/auth/facebook/callback', async (req, res) => {
     });
     const name = u.data.name;
     const email = u.data.email || `${u.data.id}@facebook.com`;
-    let user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    let user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
     if (!user) {
-      const r = db.prepare(`INSERT INTO users (name, email, provider, role) VALUES (?, ?, 'facebook', 'USER')`).run(name, email);
+      const r = await db.prepare(`INSERT INTO users (name, email, provider, role) VALUES (?, ?, 'facebook', 'USER')`).run(name, email);
       user = { id: r.lastInsertRowid, name, email, role: 'USER' };
     }
     res.redirect(`/?token=${sign(user)}&name=${encodeURIComponent(user.name)}`);
@@ -192,7 +200,7 @@ app.get('/api/auth/facebook/callback', async (req, res) => {
 // ------------------------------------------------------------
 // CARS (public)
 // ------------------------------------------------------------
-app.get('/api/cars', (req, res) => {
+app.get('/api/cars', async (req, res) => {
   const { search = '', status = '', condition = '', brand = '', featured = '', limit = 60, offset = 0 } = req.query;
   let sql = 'SELECT * FROM cars WHERE 1=1';
   const p = [];
@@ -203,12 +211,12 @@ app.get('/api/cars', (req, res) => {
   if (featured) { sql += ' AND featured = 1'; }
   sql += ' ORDER BY featured DESC, id DESC LIMIT ? OFFSET ?';
   p.push(Number(limit) || 60, Number(offset) || 0);
-  const rows = db.prepare(sql).all(...p);
+  const rows = await db.prepare(sql).all(...p);
   res.json({ success: true, data: rows.map(mapCar) });
 });
 
-app.get('/api/cars/:id', (req, res) => {
-  const row = db.prepare('SELECT * FROM cars WHERE id = ?').get(req.params.id);
+app.get('/api/cars/:id', async (req, res) => {
+  const row = await db.prepare('SELECT * FROM cars WHERE id = ?').get(req.params.id);
   if (!row) return res.status(404).json({ success: false, message: 'السيارة غير موجودة' });
   res.json({ success: true, data: mapCar(row) });
 });
@@ -218,24 +226,24 @@ app.get('/api/cars/:id', (req, res) => {
 // ------------------------------------------------------------
 const orderNumber = () => 'EK-' + Math.random().toString(36).slice(2, 6).toUpperCase() + Date.now().toString().slice(-4);
 
-app.post('/api/orders', (req, res) => {
+app.post('/api/orders', async (req, res) => {
   const { customer = {}, carId, color, paymentMethod, notes } = req.body || {};
   if (!carId || !customer.name || !customer.phone) {
     return res.status(400).json({ success: false, message: 'الاسم والهاتف والسيارة مطلوبة' });
   }
-  const car = db.prepare('SELECT * FROM cars WHERE id = ?').get(carId);
+  const car = await db.prepare('SELECT * FROM cars WHERE id = ?').get(carId);
   if (!car) return res.status(404).json({ success: false, message: 'السيارة غير موجودة' });
   const total = finalPrice(car);
   const num = orderNumber();
-  const r = db.prepare(`INSERT INTO orders (orderNumber, user_id, customerName, phone, email, address, notes, carId, color, paymentMethod, totalAmount, orderStatus, paymentStatus)
+  const r = await db.prepare(`INSERT INTO orders (orderNumber, user_id, customerName, phone, email, address, notes, carId, color, paymentMethod, totalAmount, orderStatus, paymentStatus)
     VALUES (?,?,?,?,?,?,?,?,?,?,?, 'PENDING','PENDING')`)
     .run(num, req.user ? req.user.id : null, customer.name, customer.phone, customer.email || '', customer.address || '', notes || '', car.id, color || '', paymentMethod || 'CASH_ON_DELIVERY', total);
-  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(r.lastInsertRowid);
+  const order = await db.prepare('SELECT * FROM orders WHERE id = ?').get(r.lastInsertRowid);
   res.status(201).json({ success: true, data: { ...order, vehicle: mapCar(car) } });
 });
 
-app.get('/api/orders/track/:num', (req, res) => {
-  const o = db.prepare('SELECT orderNumber, orderStatus, paymentStatus, totalAmount, created_at FROM orders WHERE orderNumber = ?').get(req.params.num);
+app.get('/api/orders/track/:num', async (req, res) => {
+  const o = await db.prepare('SELECT orderNumber, orderStatus, paymentStatus, totalAmount, created_at FROM orders WHERE orderNumber = ?').get(req.params.num);
   if (!o) return res.status(404).json({ success: false, message: 'لا يوجد طلب بهذا الرقم' });
   res.json({ success: true, data: o });
 });
@@ -243,12 +251,12 @@ app.get('/api/orders/track/:num', (req, res) => {
 // ------------------------------------------------------------
 // CONTACT (public post + admin list/update)
 // ------------------------------------------------------------
-app.post('/api/contact', (req, res) => {
+app.post('/api/contact', async (req, res) => {
   const { name, email, phone, subject, message } = req.body || {};
   if (!name || !email || !message || message.length < 5) {
     return res.status(400).json({ success: false, message: 'يرجى إدخال الاسم والبريد ورسالة لا تقل عن 5 أحرف' });
   }
-  db.prepare('INSERT INTO messages (name, email, phone, subject, message) VALUES (?,?,?,?,?)')
+  await db.prepare('INSERT INTO messages (name, email, phone, subject, message) VALUES (?,?,?,?,?)')
     .run(name, email, phone || '', subject || '', message);
   res.json({ success: true, message: 'تم استلام رسالتك بنجاح ✅' });
 });
@@ -256,51 +264,59 @@ app.post('/api/contact', (req, res) => {
 // ------------------------------------------------------------
 // ADMIN (Bearer ADMIN token)
 // ------------------------------------------------------------
-app.get('/api/admin/dashboard', adminRequired, (_req, res) => {
-  const q = (s) => db.prepare(s).get().c;
-  res.json({
-    success: true,
-    data: {
-      totalVehicles: q('SELECT COUNT(*) c FROM cars'),
-      available: q(`SELECT COUNT(*) c FROM cars WHERE status='AVAILABLE'`),
-      reserved: q(`SELECT COUNT(*) c FROM cars WHERE status='RESERVED'`),
-      sold: q(`SELECT COUNT(*) c FROM cars WHERE status='SOLD'`),
-      totalOrders: q('SELECT COUNT(*) c FROM orders'),
-      pendingOrders: q(`SELECT COUNT(*) c FROM orders WHERE orderStatus='PENDING'`),
-      completedOrders: q(`SELECT COUNT(*) c FROM orders WHERE orderStatus='COMPLETED'`),
-      newMessages: q(`SELECT COUNT(*) c FROM messages WHERE status='NEW'`),
-    },
-  });
+app.get('/api/admin/dashboard', adminRequired, async (_req, res) => {
+  const q = async (s) => (await db.prepare(s).get()).c;
+  try {
+    res.json({
+      success: true,
+      data: {
+        totalVehicles: await q('SELECT COUNT(*) c FROM cars'),
+        available: await q(`SELECT COUNT(*) c FROM cars WHERE status='AVAILABLE'`),
+        reserved: await q(`SELECT COUNT(*) c FROM cars WHERE status='RESERVED'`),
+        sold: await q(`SELECT COUNT(*) c FROM cars WHERE status='SOLD'`),
+        totalOrders: await q('SELECT COUNT(*) c FROM orders'),
+        pendingOrders: await q(`SELECT COUNT(*) c FROM orders WHERE orderStatus='PENDING'`),
+        completedOrders: await q(`SELECT COUNT(*) c FROM orders WHERE orderStatus='COMPLETED'`),
+        newMessages: await q(`SELECT COUNT(*) c FROM messages WHERE status='NEW'`),
+      },
+    });
+  } catch (e) {
+    res.status(500).json({ success: false, message: 'خطأ في قاعدة البيانات: ' + e.message });
+  }
 });
 
-app.get('/api/admin/customers', adminRequired, (_req, res) => {
-  const rows = db.prepare(`SELECT id, name, email, provider FROM users`).all();
-  const data = rows.map((u) => ({
-    ...u,
-    phone: '-',
-    orders: db.prepare('SELECT id FROM orders WHERE email = ? OR user_id = ?').all(u.email || '', u.id),
-  }));
-  res.json({ success: true, data });
+app.get('/api/admin/customers', adminRequired, async (_req, res) => {
+  try {
+    const rows = await db.prepare(`SELECT id, name, email, provider FROM users`).all();
+    const data = await Promise.all(rows.map(async (u) => ({
+      ...u,
+      phone: '-',
+      orders: await db.prepare('SELECT id FROM orders WHERE email = ? OR user_id = ?').all(u.email || '', u.id),
+    })));
+    res.json({ success: true, data });
+  } catch (e) {
+    res.status(500).json({ success: false, message: 'خطأ في قاعدة البيانات: ' + e.message });
+  }
 });
 
 // admin cars CRUD
-app.post('/api/cars', adminRequired, (req, res) => {
+app.post('/api/cars', adminRequired, async (req, res) => {
   const b = req.body || {};
   if (!b.brand || !b.model || !b.price) return res.status(400).json({ success: false, message: 'الماركة والموديل والسعر مطلوبة' });
   const main = (b.images && b.images[0] && b.images[0].imageUrl) || '';
-  const r = db.prepare(`INSERT INTO cars (brand, name, model, year, price, salePrice, discountPercentage, engine, transmission, fuelType, category, condition, status, featured, description, mainImage, images, colors, features)
+  const r = await db.prepare(`INSERT INTO cars (brand, name, model, year, price, salePrice, discountPercentage, engine, transmission, fuelType, category, condition, status, featured, description, mainImage, images, colors, features)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(b.brand, b.name || b.model, b.model, b.year || new Date().getFullYear(), b.price, b.salePrice ?? null, b.discountPercentage || 0,
       b.engine || '', b.transmission || '', b.fuelType || '', b.category || 'SEDAN', b.condition || 'NEW', b.status || 'AVAILABLE',
       b.featured ? 1 : 0, b.description || '', main, JSON.stringify(b.images || []), JSON.stringify(b.colors || []), JSON.stringify(b.features || []));
-  res.status(201).json({ success: true, data: mapCar(db.prepare('SELECT * FROM cars WHERE id = ?').get(r.lastInsertRowid)) });
+  res.status(201).json({ success: true, data: mapCar(await db.prepare('SELECT * FROM cars WHERE id = ?').get(r.lastInsertRowid)) });
 });
 
-app.put('/api/cars/:id', adminRequired, (req, res) => {
+app.put('/api/cars/:id', adminRequired, async (req, res) => {
   const b = req.body || {};
-  const old = db.prepare('SELECT * FROM cars WHERE id = ?').get(req.params.id);
+  const old = await db.prepare('SELECT * FROM cars WHERE id = ?').get(req.params.id);
   if (!old) return res.status(404).json({ success: false, message: 'غير موجودة' });
-  db.prepare(`UPDATE cars SET brand=?, name=?, model=?, year=?, price=?, salePrice=?, discountPercentage=?, engine=?, transmission=?, fuelType=?, category=?, condition=?, status=?, featured=?, description=?, images=?, colors=?, features=? WHERE id=?`)
+  await db.prepare(`UPDATE cars SET brand=?, name=?, model=?, year=?, price=?, salePrice=?, discountPercentage=?, engine=?, transmission=?, fuelType=?, category=?, condition=?, status=?, featured=?, description=?, images=?, colors=?, features=? WHERE id=?`)
     .run(b.brand ?? old.brand, b.name ?? old.name, b.model ?? old.model, b.year ?? old.year, b.price ?? old.price,
       b.salePrice !== undefined ? b.salePrice : old.salePrice, b.discountPercentage ?? old.discountPercentage,
       b.engine ?? old.engine, b.transmission ?? old.transmission, b.fuelType ?? old.fuelType,
@@ -308,48 +324,56 @@ app.put('/api/cars/:id', adminRequired, (req, res) => {
       b.featured === undefined ? old.featured : (b.featured ? 1 : 0), b.description ?? old.description,
       b.images ? JSON.stringify(b.images) : old.images, b.colors ? JSON.stringify(b.colors) : old.colors,
       b.features ? JSON.stringify(b.features) : old.features, req.params.id);
-  res.json({ success: true, data: mapCar(db.prepare('SELECT * FROM cars WHERE id = ?').get(req.params.id)) });
+  res.json({ success: true, data: mapCar(await db.prepare('SELECT * FROM cars WHERE id = ?').get(req.params.id)) });
 });
 
-app.delete('/api/cars/:id', adminRequired, (req, res) => {
-  db.prepare('DELETE FROM cars WHERE id = ?').run(req.params.id);
+app.delete('/api/cars/:id', adminRequired, async (req, res) => {
+  await db.prepare('DELETE FROM cars WHERE id = ?').run(req.params.id);
   res.json({ success: true });
 });
 
-app.post('/api/cars/:id/duplicate', adminRequired, (req, res) => {
-  const c = db.prepare('SELECT * FROM cars WHERE id = ?').get(req.params.id);
+app.post('/api/cars/:id/duplicate', adminRequired, async (req, res) => {
+  const c = await db.prepare('SELECT * FROM cars WHERE id = ?').get(req.params.id);
   if (!c) return res.status(404).json({ success: false, message: 'غير موجودة' });
-  const r = db.prepare(`INSERT INTO cars (brand, name, model, year, price, salePrice, discountPercentage, engine, transmission, fuelType, category, condition, status, featured, description, mainImage, images, colors, features)
+  const r = await db.prepare(`INSERT INTO cars (brand, name, model, year, price, salePrice, discountPercentage, engine, transmission, fuelType, category, condition, status, featured, description, mainImage, images, colors, features)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(c.brand, c.name + ' (نسخة)', c.model, c.year, c.price, c.salePrice, c.discountPercentage, c.engine, c.transmission, c.fuelType, c.category, c.condition, 'AVAILABLE', c.featured, c.description, c.mainImage, c.images, c.colors, c.features);
-  res.status(201).json({ success: true, data: mapCar(db.prepare('SELECT * FROM cars WHERE id = ?').get(r.lastInsertRowid)) });
+  res.status(201).json({ success: true, data: mapCar(await db.prepare('SELECT * FROM cars WHERE id = ?').get(r.lastInsertRowid)) });
 });
 
 // admin orders
-app.get('/api/orders', adminRequired, (_req, res) => {
-  const rows = db.prepare('SELECT * FROM orders ORDER BY id DESC LIMIT 100').all();
-  const data = rows.map((o) => ({
-    ...o,
-    customer: { name: o.customerName, phone: o.phone, email: o.email },
-    vehicle: mapCar(db.prepare('SELECT * FROM cars WHERE id = ?').get(o.carId)) || { brand: '-', model: '-' },
-  }));
-  res.json({ success: true, data });
+app.get('/api/orders', adminRequired, async (_req, res) => {
+  try {
+    const rows = await db.prepare('SELECT * FROM orders ORDER BY id DESC LIMIT 100').all();
+    const data = await Promise.all(rows.map(async (o) => ({
+      ...o,
+      customer: { name: o.customerName, phone: o.phone, email: o.email },
+      vehicle: mapCar(await db.prepare('SELECT * FROM cars WHERE id = ?').get(o.carId)) || { brand: '-', model: '-' },
+    })));
+    res.json({ success: true, data });
+  } catch (e) {
+    res.status(500).json({ success: false, message: 'خطأ في قاعدة البيانات: ' + e.message });
+  }
 });
 
-app.put('/api/orders/:id/status', adminRequired, (req, res) => {
+app.put('/api/orders/:id/status', adminRequired, async (req, res) => {
   const { orderStatus } = req.body || {};
   if (!orderStatus) return res.status(400).json({ success: false, message: 'orderStatus مطلوب' });
-  db.prepare('UPDATE orders SET orderStatus = ? WHERE id = ?').run(orderStatus, req.params.id);
+  await db.prepare('UPDATE orders SET orderStatus = ? WHERE id = ?').run(orderStatus, req.params.id);
   res.json({ success: true });
 });
 
 // admin messages
-app.get('/api/contact', adminRequired, (_req, res) => {
-  res.json({ success: true, data: db.prepare('SELECT * FROM messages ORDER BY id DESC LIMIT 100').all() });
+app.get('/api/contact', adminRequired, async (_req, res) => {
+  try {
+    res.json({ success: true, data: await db.prepare('SELECT * FROM messages ORDER BY id DESC LIMIT 100').all() });
+  } catch (e) {
+    res.status(500).json({ success: false, message: 'خطأ في قاعدة البيانات: ' + e.message });
+  }
 });
 
-app.put('/api/contact/:id', adminRequired, (req, res) => {
-  db.prepare('UPDATE messages SET status = ? WHERE id = ?').run((req.body || {}).status || 'READ', req.params.id);
+app.put('/api/contact/:id', adminRequired, async (req, res) => {
+  await db.prepare('UPDATE messages SET status = ? WHERE id = ?').run((req.body || {}).status || 'READ', req.params.id);
   res.json({ success: true });
 });
 

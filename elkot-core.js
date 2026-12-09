@@ -35,7 +35,9 @@
   /* ---------------- Router ---------------- */
   const VIEWS = ['home', 'catalog', 'vehicle', 'cart', 'checkout', 'login', 'account', 'admin'];
   function go(route) {
-    const name = (route || 'home').split('/')[0] || 'home';
+    let name = (route || 'home').split('/')[0] || 'home';
+    let anchor = '';
+    if (!VIEWS.includes(name)) { anchor = name; name = 'home'; } // #contact / #owner ... = section inside home
     if (name === 'vehicle') { renderVehicle(route.split('/')[1]); }
     if (name === 'checkout') { renderCheckout(); }
     if (name === 'cart') { renderCart(); }
@@ -45,6 +47,10 @@
       if (el) el.hidden = v !== name;
     });
     window.scrollTo({ top: 0 });
+    if (anchor) {
+      const target = document.getElementById(anchor);
+      if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+    }
     if (ElKot.views[name]) try { ElKot.views[name](); } catch (e) { console.error(e); }
   }
   window.ElKotRouter = { go };
@@ -221,6 +227,19 @@
     try {
       if (buy.carId) car = (await api('/cars/' + buy.carId)).data;
     } catch (_) {}
+    document.getElementById('trackBtn').onclick = async () => {
+      const res = document.getElementById('trackRes');
+      const num = document.getElementById('trackNo').value.trim();
+      if (!num) return;
+      try {
+        const r = await api('/orders/track/' + encodeURIComponent(num));
+        const o = r.data;
+        res.innerHTML = `<div class="row"><span>رقم الطلب</span><b>${esc(o.orderNumber)}</b></div>
+          <div class="row"><span>حالة الطلب</span><b>${esc(o.orderStatus)}</b></div>
+          <div class="row"><span>حالة الدفع</span><b>${esc(o.paymentStatus)}</b></div>
+          <div class="row"><span>الإجمالي</span><b>${fmt(o.totalAmount)}</b></div>`;
+      } catch (e) { res.innerHTML = `<p style="color:var(--danger)">${esc(e.message)}</p>`; }
+    };
     if (!car) { box.innerHTML = '<p>لا توجد سيارة محددة — <a href="#/catalog" style="color:var(--gold)">اختر سيارة أولاً</a></p>'; return; }
     box.innerHTML = `<div style="display:flex;gap:12px;align-items:center"><img src="${esc(img(car))}" style="width:140px;height:90px;object-fit:cover;border-radius:10px" onerror="this.src='${FALLBACK_IMG}'"><div><b>${esc(car.brand)} ${esc(car.name || car.model)}</b><div class="muted">${esc(String(car.year || ''))}</div><div class="price-row"><b>${fmt(finalPrice(car))}</b></div></div></div>`;
     const colors = (car.colors || []).length ? car.colors : [{ name: 'قياسي', available: true }];
@@ -271,19 +290,6 @@
       } catch (e) {
         err.textContent = e.message; err.style.display = 'block';
       }
-    };
-    document.getElementById('trackBtn').onclick = async () => {
-      const res = document.getElementById('trackRes');
-      const num = document.getElementById('trackNo').value.trim();
-      if (!num) return;
-      try {
-        const r = await api('/orders/track/' + encodeURIComponent(num));
-        const o = r.data;
-        res.innerHTML = `<div class="row"><span>رقم الطلب</span><b>${esc(o.orderNumber)}</b></div>
-          <div class="row"><span>حالة الطلب</span><b>${esc(o.orderStatus)}</b></div>
-          <div class="row"><span>حالة الدفع</span><b>${esc(o.paymentStatus)}</b></div>
-          <div class="row"><span>الإجمالي</span><b>${fmt(o.totalAmount)}</b></div>`;
-      } catch (e) { res.innerHTML = `<p style="color:var(--danger)">${esc(e.message)}</p>`; }
     };
   }
 

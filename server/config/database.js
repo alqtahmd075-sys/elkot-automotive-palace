@@ -1,105 +1,207 @@
 // ============================================================
-// EL KOT — Database layer (Node built-in sqlite, no native deps)
-// Requires Node.js >= 22.5 (node:sqlite)
+// EL KOT — Database layer
+//   remote: Turso / libSQL over HTTPS  (persistent across serverless instances)
+//   local : node:sqlite file           (dev, or when no remote URL is configured)
+// Same async interface in both modes: db.prepare(sql).get/all/run, db.execute, db.batch
 // ============================================================
-const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
 const bcrypt = require('bcryptjs');
-const fs = require('fs');
 
+const RAW_URL = process.env.LIBSQL_URL || process.env.TURSO_DATABASE_URL || '';
+const TOKEN = process.env.LIBSQL_TOKEN || process.env.TURSO_AUTH_TOKEN || '';
+const REMOTE = !!RAW_URL;
+const HTTP_URL = RAW_URL
+  ? RAW_URL.replace(/^libsql:\/\//, 'https://').replace(/^wss:\/\//, 'https://').replace(/\/+$/, '')
+  : '';
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', '..', 'elkot_database.db');
 
-function openDB() {
-  try {
-    const d = new DatabaseSync(DB_PATH);
-    d.exec('PRAGMA journal_mode = WAL;');
-    d.exec('SELECT 1');
-    return d;
-  } catch (e) {
-    // malformed / locked → recreate a fresh database
-    console.error('⚠️ قاعدة البيانات تالفة، سيتم إنشاء قاعدة جديدة:', e.message);
-    try { fs.rmSync(DB_PATH, { force: true }); } catch (_) {}
-    try { fs.rmSync(DB_PATH + '-wal', { force: true }); } catch (_) {}
-    try { fs.rmSync(DB_PATH + '-shm', { force: true }); } catch (_) {}
-    return new DatabaseSync(DB_PATH);
+function encArg(v) {
+  if (v === null || v === undefined) return { type: 'null' };
+  if (typeof v === 'number') {
+    return Number.isInteger(v) ? { type: 'integer', value: String(v) } : { type: 'float', value: v };
   }
-}
-const db = openDB();
-
-function initDB() {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT,
-      email TEXT UNIQUE,
-      password TEXT,
-      role TEXT DEFAULT 'USER',
-      provider TEXT DEFAULT 'local',
-      created_at TEXT DEFAULT (datetime('now'))
-    );
-    CREATE TABLE IF NOT EXISTS cars (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      brand TEXT NOT NULL,
-      name TEXT,
-      model TEXT,
-      year INTEGER,
-      price REAL NOT NULL,
-      salePrice REAL,
-      discountPercentage REAL DEFAULT 0,
-      engine TEXT,
-      transmission TEXT,
-      fuelType TEXT,
-      category TEXT DEFAULT 'SEDAN',
-      condition TEXT DEFAULT 'NEW',
-      status TEXT DEFAULT 'AVAILABLE',
-      featured INTEGER DEFAULT 0,
-      description TEXT,
-      mainImage TEXT,
-      images TEXT DEFAULT '[]',
-      colors TEXT DEFAULT '[]',
-      features TEXT DEFAULT '[]',
-      created_at TEXT DEFAULT (datetime('now'))
-    );
-    CREATE TABLE IF NOT EXISTS orders (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      orderNumber TEXT UNIQUE,
-      user_id INTEGER,
-      customerName TEXT,
-      phone TEXT,
-      email TEXT,
-      address TEXT,
-      notes TEXT,
-      carId INTEGER,
-      color TEXT,
-      paymentMethod TEXT,
-      totalAmount REAL,
-      orderStatus TEXT DEFAULT 'PENDING',
-      paymentStatus TEXT DEFAULT 'PENDING',
-      created_at TEXT DEFAULT (datetime('now'))
-    );
-    CREATE TABLE IF NOT EXISTS messages (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT,
-      email TEXT,
-      phone TEXT,
-      subject TEXT,
-      message TEXT,
-      status TEXT DEFAULT 'NEW',
-      created_at TEXT DEFAULT (datetime('now'))
-    );
-  `);
-  seedAdmin();
-  seedCars();
+  if (typeof v === 'boolean') return { type: 'integer', value: v ? '1' : '0' };
+  if (v instanceof Date) return { type: 'text', value: v.toISOString() };
+  return { type: 'text', value: String(v) };
 }
 
-function seedAdmin() {
-  const row = db.prepare(`SELECT id FROM users WHERE email = ?`).get('admin@elkot.com');
-  if (!row) {
-    const initial = process.env.ADMIN_PASSWORD || require('crypto').randomBytes(12).toString('base64url');
-    const hash = bcrypt.hashSync(initial, 10);
-    db.prepare(`INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, 'ADMIN')`)
+function decCell(c) {
+  if (!c || c.type === 'null') return null;
+  if (c.type === 'integer' || c.type === 'float') return Number(c.value);
+  return c.value;
+}
+
+function shapeResult(res) {
+  const cols = (res.cols || []).map((c) => c.name);
+  const rows = (res.rows || []).map((cells) => {
+    const o = {};
+    cells.forEach((c, i) => { o[cols[i]] = decCell(c); });
+    return o;
+  });
+  return {
+    rows,
+    rowsAffected: res.affected_row_count || 0,
+    lastInsertRowid: res.last_insert_rowid == null ? null : Number(res.last_insert_rowid),
+  };
+}
+
+async function remoteCall(requests) {
+  if (!TOKEN) throw new Error('LIBSQL_TOKEN is not set');
+  const body = JSON.stringify({ requests: requests.concat([{ type: 'close' }]) });
+  const r = await fetch(HTTP_URL + '/v2/pipeline', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' },
+    body,
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error('DB HTTP ' + r.status + ': ' + text.slice(0, 200));
+  let j;
+  try { j = JSON.parse(text); } catch (_) { throw new Error('DB returned non-JSON: ' + text.slice(0, 200)); }
+  const results = j.results || [];
+  const out = [];
+  for (const item of results) {
+    if (item.type === 'ok' && item.response && item.response.type === 'execute') out.push(shapeResult(item.response.result || {}));
+    else if (item.type === 'ok') continue; // close
+    else throw new Error('DB error: ' + JSON.stringify(item.error || item).slice(0, 300));
+  }
+  return out;
+}
+
+let _local = null;
+function localDB() {
+  if (_local) return _local;
+  const { DatabaseSync } = require('node:sqlite');
+  try {
+    _local = new DatabaseSync(DB_PATH);
+    _local.exec('PRAGMA journal_mode = WAL;');
+    _local.exec('SELECT 1');
+  } catch (e) {
+    console.error('⚠️ local sqlite unusable, recreating:', e.message);
+    const fs = require('fs');
+    try { fs.rmSync(DB_PATH, { force: true }); } catch (_) {}
+    _local = new DatabaseSync(DB_PATH);
+  }
+  return _local;
+}
+
+function localCall(sql, args) {
+  const d = localDB();
+  const stmt = d.prepare(sql);
+  const isRead = /^\s*(select|with|pragma|explain)/i.test(sql);
+  if (isRead) return { rows: stmt.all(...args), rowsAffected: 0, lastInsertRowid: null };
+  const r = stmt.run(...args);
+  return { rows: [], rowsAffected: Number(r.changes || 0), lastInsertRowid: r.lastInsertRowid == null ? null : Number(r.lastInsertRowid) };
+}
+
+const db = {
+  remote: REMOTE,
+  async execute(sql, args = []) {
+    if (!REMOTE) return localCall(sql, args);
+    const [res] = await remoteCall([{ type: 'execute', stmt: { sql, args: args.map(encArg) } }]);
+    return res;
+  },
+  async batch(stmts) {
+    if (!stmts.length) return [];
+    if (!REMOTE) return stmts.map((s) => localCall(s.sql, s.args || []));
+    return remoteCall(stmts.map((s) => ({ type: 'execute', stmt: { sql: s.sql, args: (s.args || []).map(encArg) } })));
+  },
+  prepare(sql) {
+    return {
+      async get(...args) { const r = await db.execute(sql, args); return r.rows[0]; },
+      async all(...args) { const r = await db.execute(sql, args); return r.rows; },
+      async run(...args) { const r = await db.execute(sql, args); return { lastInsertRowid: r.lastInsertRowid, changes: r.rowsAffected }; },
+    };
+  },
+  async exec(sql) {
+    const stmts = sql.split(';').map((s) => s.trim()).filter(Boolean);
+    return db.batch(stmts.map((s) => ({ sql: s })));
+  },
+};
+
+const DDL = [
+  `CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    email TEXT UNIQUE,
+    password TEXT,
+    role TEXT DEFAULT 'USER',
+    provider TEXT DEFAULT 'local',
+    created_at TEXT DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS cars (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    brand TEXT NOT NULL,
+    name TEXT,
+    model TEXT,
+    year INTEGER,
+    price REAL NOT NULL,
+    salePrice REAL,
+    discountPercentage REAL DEFAULT 0,
+    engine TEXT,
+    transmission TEXT,
+    fuelType TEXT,
+    category TEXT DEFAULT 'SEDAN',
+    condition TEXT DEFAULT 'NEW',
+    status TEXT DEFAULT 'AVAILABLE',
+    featured INTEGER DEFAULT 0,
+    description TEXT,
+    mainImage TEXT,
+    images TEXT DEFAULT '[]',
+    colors TEXT DEFAULT '[]',
+    features TEXT DEFAULT '[]',
+    created_at TEXT DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    orderNumber TEXT UNIQUE,
+    user_id INTEGER,
+    customerName TEXT,
+    phone TEXT,
+    email TEXT,
+    address TEXT,
+    notes TEXT,
+    carId INTEGER,
+    color TEXT,
+    paymentMethod TEXT,
+    totalAmount REAL,
+    orderStatus TEXT DEFAULT 'PENDING',
+    paymentStatus TEXT DEFAULT 'PENDING',
+    created_at TEXT DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    email TEXT,
+    phone TEXT,
+    subject TEXT,
+    message TEXT,
+    status TEXT DEFAULT 'NEW',
+    created_at TEXT DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS meta (
+    key TEXT PRIMARY KEY,
+    value TEXT
+  )`,
+];
+
+async function initDB() {
+  await db.batch(DDL.map((sql) => ({ sql })));
+  await seedAdmin();
+  await seedCars();
+}
+
+async function seedAdmin() {
+  const row = await db.prepare('SELECT id FROM users WHERE email = ?').get('admin@elkot.com');
+  if (row) return;
+  const initial = process.env.ADMIN_PASSWORD || require('crypto').randomBytes(12).toString('base64url');
+  const hash = bcrypt.hashSync(initial, 10);
+  try {
+    await db.prepare(`INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, 'ADMIN')`)
       .run('أحمد القط', 'admin@elkot.com', hash);
     console.log('👑 Admin account created: admin@elkot.com (password from ADMIN_PASSWORD)');
+  } catch (e) {
+    // another instance created it at the same moment — fine
+    console.log('admin seed skipped:', e.message);
   }
 }
 
@@ -120,20 +222,29 @@ const SEED_CARS = [
   { brand:'Audi', name:'RS7 Sportback', model:'RS7', year:2022, price:3100000, discountPercentage:22, engine:'V8 600HP', transmission:'Tiptronic 8', fuelType:'بنزين', category:'SEDAN', condition:'USED', featured:0, mainImage:'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Audi_RS7_C8_DSC_7842.jpg/1280px-Audi_RS7_C8_DSC_7842.jpg', colors:[{name:'دايتونا جراي',available:true}], features:['Sport Diff','Ceramic Brakes','Matrix LED'], description:'Audi RS7 Sportback موديل 2022 — محرك V8 600HP، ناقل حركة Tiptronic 8، وقود بنزين. سيارة مستعملة بعدد كيلومترات 28,000 كم. سعرها 3,100,000 ج.م.', mileage:28000 },
 ];
 
-function seedCars() {
-  const count = db.prepare('SELECT COUNT(*) AS c FROM cars').get().c;
-  if (count > 0) return;
-  const ins = db.prepare(`INSERT INTO cars
+async function seedCars() {
+  const existing = await db.prepare('SELECT COUNT(*) AS c FROM cars').get();
+  if (existing && Number(existing.c) > 0) return;
+  // claim the seed so two cold instances cannot double-insert
+  const claim = await db.prepare(`INSERT INTO meta (key, value) VALUES ('cars_seeded', datetime('now')) ON CONFLICT(key) DO NOTHING`).run();
+  if (!claim.changes) return;
+  const ins = `INSERT INTO cars
     (brand, name, model, year, price, salePrice, discountPercentage, engine, transmission, fuelType, category, condition, status, featured, description, mainImage, images, colors, features)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
-  for (const c of SEED_CARS) {
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`;
+  const stmts = SEED_CARS.map((c) => {
     const sale = c.discountPercentage ? +(c.price * (1 - c.discountPercentage / 100)).toFixed(0) : null;
-    ins.run(c.brand, c.name, c.model, c.year, c.price, sale, c.discountPercentage || 0,
-      c.engine, c.transmission, c.fuelType, c.category, c.condition, 'AVAILABLE', c.featured ? 1 : 0,
-      c.description, c.mainImage, JSON.stringify([c.mainImage]), JSON.stringify(c.colors), JSON.stringify(c.features));
-  }
-  console.log(`🚗 تم إدخال ${SEED_CARS.length} سيارة في قاعدة البيانات`);
+    return {
+      sql: ins,
+      args: [c.brand, c.name, c.model, c.year, c.price, sale, c.discountPercentage || 0,
+        c.engine, c.transmission, c.fuelType, c.category, c.condition, 'AVAILABLE', c.featured ? 1 : 0,
+        c.description, c.mainImage, JSON.stringify([c.mainImage]), JSON.stringify(c.colors), JSON.stringify(c.features)],
+    };
+  });
+  await db.batch(stmts);
+  console.log(`🚗 seeded ${SEED_CARS.length} cars`);
 }
+
+module.exports = { db, initDB, mapCar, DB_PATH, REMOTE };
 
 function mapCar(row) {
   if (!row) return null;
@@ -148,5 +259,3 @@ function mapCar(row) {
   };
 }
 function safeJSON(s, fb) { try { const v = JSON.parse(s); return v ?? fb; } catch (_) { return fb; } }
-
-module.exports = { db, initDB, mapCar, DB_PATH };
