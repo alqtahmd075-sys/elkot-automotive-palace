@@ -66,9 +66,41 @@
   window.addEventListener('hashchange', () => go(location.hash.replace('#/', '')));
 
   /* ---------------- Home: featured from API ---------------- */
+  const money = (n) => '<bdi dir="ltr">' + Number(n || 0).toLocaleString('en-US') + ' ج.م</bdi>';
+  function fillFeatured(list) {
+    const sec = document.getElementById('featured');
+    if (!sec || !list || !list.length) return;
+    const feat = list.find((c) => /maybach/i.test(String(c.brand) + ' ' + String(c.name))) || list.find((c) => c.featured) || null;
+    const oldEl = sec.querySelector('.featured-price-old');
+    const newEl = sec.querySelector('.featured-price-new');
+    const discEl = sec.querySelector('.featured-discount');
+    if (!feat) {
+      if (oldEl) oldEl.hidden = true;
+      if (newEl) newEl.hidden = true;
+      if (discEl) discEl.hidden = true;
+      return;
+    }
+    const nameEl = sec.querySelector('.featured-name');
+    if (nameEl) nameEl.textContent = (feat.brand + ' ' + feat.name + (feat.year ? ' ' + feat.year : '')).trim();
+    const pill = sec.querySelector('.spec-row .spec-pill');
+    if (pill && feat.engine) pill.innerHTML = '<i class="fas fa-tachometer-alt"></i> ' + esc(feat.engine);
+    if (oldEl) {
+      if (feat.salePrice != null) { oldEl.innerHTML = money(feat.price); oldEl.hidden = false; } else { oldEl.hidden = true; }
+    }
+    if (newEl) { newEl.innerHTML = money(feat.salePrice != null ? feat.salePrice : feat.price); newEl.hidden = false; }
+    if (discEl) {
+      if (feat.discountPercentage) {
+        discEl.textContent = '🔥 خصم ' + Math.round(feat.discountPercentage) + '% — عرض محدود';
+        discEl.hidden = false;
+      } else { discEl.hidden = true; }
+    }
+    const wa = sec.querySelector('a.btn-primary');
+    if (wa) wa.href = 'https://wa.me/201202022003?text=' + encodeURIComponent('أريد تفاصيل ' + feat.brand + ' ' + feat.name + ' المعروضة على موقع El Kot');
+  }
   async function loadHome() {
     try {
       const r = await api('/cars?limit=100');
+      if (r.data && r.data.length) fillFeatured(r.data);
       if (r.data && r.data.length && typeof window.renderGrid === 'function') {
         const map = (c) => ({
           brand: c.brand, name: c.name, year: String(c.year), price: c.price,
