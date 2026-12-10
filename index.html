@@ -7,7 +7,43 @@
 <meta name="description" content="El Kot Automotive Palace — معرض سيارات فاخرة جديدة ومستعملة في الشرقية، مصر. بحث وفلاتر، تفاصيل السيارة، شراء وتتبع الطلب.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=29">
+<!-- بوابة الدخول: لا شيء من الموقع يظهر قبل تسجيل الدخول -->
+<script>
+(function () {
+  var html = document.documentElement;
+  html.className += ' ek-boot';
+  function store(t, n) {
+    try {
+      localStorage.setItem('elkot_token', t);
+      localStorage.setItem('token', t);
+      if (n) { localStorage.setItem('elkot_name', n); localStorage.setItem('userName', n); }
+    } catch (e) {}
+  }
+  // رجوع من جوجل/فيسبوك: التوكن ييجي في الهاش
+  var hash = location.hash || '';
+  var m = hash.match(/[#&?]token=([^&]+)/);
+  if (m) {
+    var nm = hash.match(/[#&?]name=([^&]+)/);
+    store(decodeURIComponent(m[1]), nm ? decodeURIComponent(nm[1]) : '');
+    try { history.replaceState(null, '', location.pathname + location.search + '#/home'); } catch (e) {}
+  }
+  var t = null;
+  try { t = localStorage.getItem('elkot_token') || localStorage.getItem('token'); } catch (e) {}
+  if (!t) {
+    window.EK_GATE = true;
+    html.className += ' ek-gate';
+    var hh = location.hash || '';
+    if (hh !== '#/login') { try { history.replaceState(null, '', location.pathname + location.search + '#/login'); } catch (e) { location.hash = '#/login'; } }
+  }
+  setTimeout(function () { html.classList.remove('ek-boot'); }, 3000);
+})();
+</script>
+<style>
+  html.ek-boot body{visibility:hidden}
+  html.ek-gate .ek-view:not(#ek-view-login){display:none!important}
+  html.ek-gate #toast{display:none!important}
+</style>
 <noscript><style>#ek-view-home[hidden]{display:block!important}</style></noscript>
 </head>
 <body>
@@ -16,12 +52,6 @@
      VIEW: HOME
      ============================================================ -->
 <div class="ek-view" id="ek-view-home">
-<div class="ek-demo-note" role="note" style="margin:118px auto 14px;max-width:1100px;padding:12px 16px;border:1px solid rgba(212,175,55,.55);border-radius:12px;background:rgba(212,175,55,.10);color:#f3e9d2;font-size:14px;line-height:1.75;text-align:center">
-  <strong>نسخة تجريبية (ديمو):</strong> هذا الموقع نموذج ضمن معرض أعمالي، والسيارات والأسعار المعروضة عيّنات للعرض فقط. الطلبات والرسائل المُرسلة هنا غير حقيقية ولن يُتواصل بشأنها.
-  <br>
-  <span dir="ltr" style="display:inline-block;margin-top:4px;opacity:.9">Portfolio demo: sample inventory and prices only. Orders and messages submitted here are not real and will not be acted on.</span>
-</div>
-
 <!-- WHATSAPP FLOAT -->
 <a href="https://wa.me/201202022003" target="_blank" class="wa-float" title="تواصل واتساب">
   <i class="fab fa-whatsapp"></i>
@@ -49,7 +79,7 @@
   <div class="nav-inner">
     <a href="#home" class="brand">
       <img class="brand-logo" id="brandLogo"
-           src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%20fill%3D%22%230b0b0b%22%20stroke%3D%22%23C9A84C%22%20stroke-width%3D%222.5%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2224%22%20letter-spacing%3D%221%22%20fill%3D%22%23C9A84C%22%20text-anchor%3D%22middle%22%3EEK%3C%2Ftext%3E%3C%2Fsvg%3E"
+           src="/images/logo-ek.png" width="120" height="120"
            alt="شعار El Kot"
            onerror="this.style.display='none';document.getElementById('brandLogoFallback').style.display='flex';">
       <div class="brand-logo" id="brandLogoFallback" style="display:none;">AE</div>
@@ -71,15 +101,10 @@
       <li><a href="#contact"><i class="fas fa-headset"></i> اتصل</a></li>
     </ul>
     
-    <!-- أزرار السلة وتسجيل الدخول -->
+    <!-- أزرار تسجيل الدخول -->
     <div class="nav-actions">
-      <a href="login.html" class="btn btn-gold" style="padding: 8px 18px; border-radius: 25px; font-weight: bold; font-size: 14px; text-decoration: none; display: flex; align-items: center; gap: 5px;">
+      <a href="login.html" class="btn btn-gold nav-login-btn">
         <i class="fas fa-user"></i> <span id="navUserName">تسجيل الدخول</span>
-      </a>
-
-      <a class="ek-cart-btn" href="#/cart" id="ekCartBtn" aria-label="سلة المشتريات">
-        <i class="fas fa-shopping-cart"></i><span>السلة</span>
-        <span class="ek-cart-count" data-count="0"></span>
       </a>
       
       <button class="icon-btn menu-toggle" id="menuToggle" aria-label="القائمة">
@@ -129,7 +154,7 @@
   <div class="featured-wrap reveal">
     <div class="featured-inner">
       <div class="featured-img">
-        <img src="https://images.unsplash.com/photo-1563720223185-11003d516935?w=900&q=80" alt="Mercedes-Maybach S680">
+        <img src="/images/featured-maybach.jpg" alt="Mercedes-Maybach S680">
         <div class="featured-img-overlay"></div>
       </div>
       <div class="featured-info">
@@ -171,16 +196,15 @@
           <label for="fBrand">الماركة</label>
           <select id="fBrand">
             <option value="">كل الماركات</option>
-            <option>Mercedes-Benz</option>
+            <option>Mercedes</option>
             <option>BMW</option>
             <option>Audi</option>
             <option>Porsche</option>
-            <option>Toyota</option>
-            <option>Hyundai</option>
             <option>Range Rover</option>
             <option>Lamborghini</option>
             <option>Ferrari</option>
             <option>Rolls-Royce</option>
+            <option>Aston Martin</option>
           </select>
         </div>
         <div class="field">
@@ -265,12 +289,12 @@
     <div class="gold-line"></div>
   </div>
   <div class="owner-card reveal">
-    <img class="owner-card-bg" src="https://car.mallaky.com/wp-content/uploads/2021/08/koenigsegg-gemera-1-%D8%A3%D8%AC%D9%85%D9%84-%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B1%D8%A7%D8%AA-%D9%81%D9%8A-%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85.jpg" alt="سيارة فاخرة — خلفية" onerror="this.style.display='none';">
+    <img class="owner-card-bg" src="/images/owner-bg.jpg" alt="سيارة فاخرة — خلفية" onerror="this.style.display='none';">
     <div class="owner-card-overlay"></div>
 
     <div class="owner-card-content">
       <img class="owner-avatar" id="ownerAvatar"
-           src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%20fill%3D%22%230b0b0b%22%20stroke%3D%22%23C9A84C%22%20stroke-width%3D%222.5%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2224%22%20letter-spacing%3D%221%22%20fill%3D%22%23C9A84C%22%20text-anchor%3D%22middle%22%3EEK%3C%2Ftext%3E%3C%2Fsvg%3E"
+           src="/images/owner-ahmed.jpg" width="120" height="120"
            alt="أحمد القط — مؤسس معرض El Kot"
            onerror="this.style.display='none';document.getElementById('ownerAvatarFallback').style.display='inline-flex';">
       <div class="owner-avatar" id="ownerAvatarFallback" aria-label="أحمد القط" style="display:none;">AE</div>
@@ -309,11 +333,6 @@
 
 <!-- CONTACT -->
 <section id="contact">
-<div class="ek-demo-note" role="note" style="margin:14px auto;max-width:1100px;padding:12px 16px;border:1px solid rgba(212,175,55,.55);border-radius:12px;background:rgba(212,175,55,.10);color:#f3e9d2;font-size:14px;line-height:1.75;text-align:center">
-  <strong>نسخة تجريبية (ديمو):</strong> هذا الموقع نموذج ضمن معرض أعمالي، والسيارات والأسعار المعروضة عيّنات للعرض فقط. الطلبات والرسائل المُرسلة هنا غير حقيقية ولن يُتواصل بشأنها.
-  <br>
-  <span dir="ltr" style="display:inline-block;margin-top:4px;opacity:.9">Portfolio demo: sample inventory and prices only. Orders and messages submitted here are not real and will not be acted on.</span>
-</div>
   <div class="sec-header reveal">
     <span class="sec-tag">تواصل معنا</span>
     <h2 class="sec-title">📞 تواصل مع القمة</h2>
@@ -488,140 +507,19 @@
 </div>
 
 <!-- ============================================================
-     VIEW: CART
-     ============================================================ -->
-<div class="ek-view" id="ek-view-cart" hidden>
-  <div class="wrap">
-    <a href="#/home" style="color:var(--gold);text-decoration:none;font-weight:700;">← عودة للمعرض</a>
-    <h1>سلة المشتريات — <span style="color:var(--gold-light)">El Kot</span></h1>
-    <div id="cartAlert" class="ek-alert"></div>
-    <div class="cart-grid">
-      <div>
-        <div id="cartItems">
-          <div class="ek-skel"></div>
-          <div class="ek-skel"></div>
-        </div>
-      </div>
-      <aside class="card summary">
-        <h3>ملخص الطلب</h3>
-        <div class="row"><span>عدد السيارات</span><b id="cartCount">0</b></div>
-        <div class="row">
-          <span>الإجمالي</span>
-          <b id="cartTotal" style="color:var(--gold-light)">0 ج.م</b>
-        </div>
-        <p style="color:var(--muted);font-size:.8rem;margin:10px 0;">السعر النهائي يُحسب ويُتحقق منه في السيرفر ولا يُؤخذ من المتصفح.</p>
-        <button class="btn-buy" id="cartCheckout">إتمام الشراء</button>
-        <button class="btn-ghost" id="cartClear">تفريغ السلة</button>
-        <a class="btn-ghost" href="#/catalog" style="display:block;text-align:center;">متابعة التسوق</a>
-      </aside>
-    </div>
-  </div>
-</div>
-
-<!-- ============================================================
-     VIEW: CHECKOUT
-     ============================================================ -->
-<div class="ek-view" id="ek-view-checkout" hidden>
-  <div class="wrap" id="flowWrap">
-<div class="ek-demo-note" role="note" style="margin:14px auto;max-width:1100px;padding:12px 16px;border:1px solid rgba(212,175,55,.55);border-radius:12px;background:rgba(212,175,55,.10);color:#f3e9d2;font-size:14px;line-height:1.75;text-align:center">
-  <strong>نسخة تجريبية (ديمو):</strong> هذا الموقع نموذج ضمن معرض أعمالي، والسيارات والأسعار المعروضة عيّنات للعرض فقط. الطلبات والرسائل المُرسلة هنا غير حقيقية ولن يُتواصل بشأنها.
-  <br>
-  <span dir="ltr" style="display:inline-block;margin-top:4px;opacity:.9">Portfolio demo: sample inventory and prices only. Orders and messages submitted here are not real and will not be acted on.</span>
-  <br>
-  <span dir="rtl" style="display:block;margin-top:6px;opacity:.95;font-size:13px">ملاحظة: الطلبات تُحفظ في قاعدة بيانات تجريبية للعرض فقط، ولا تُنفَّذ ولا يُتواصل بشأنها.</span>
-  <span dir="ltr" style="display:inline-block;margin-top:2px;opacity:.85;font-size:13px">Note: orders are saved in a demo database for display only. They are not fulfilled.</span>
-</div>
-    <a href="#/home" style="color:var(--gold);text-decoration:none;font-weight:700;">← عودة للمعرض</a>
-    <h1 style="margin:10px 0;">شراء السيارة — <span style="color:var(--gold-light)">El Kot</span></h1>
-    <div class="steps">
-      <div class="step active">1. السيارة واللون</div>
-      <div class="step">2. البيانات والدفع</div>
-      <div class="step">3. المراجعة والتأكيد</div>
-    </div>
-    <div class="err" id="err"></div>
-    <div class="card">
-      <h3>السيارة المختارة</h3>
-      <div id="carBox">جاري التحميل...</div>
-      <h3 style="margin-top:14px;">اختر اللون *</h3>
-      <div class="swatches" id="colorBox"></div>
-      <div id="colorName" style="color:var(--muted);font-size:.9rem;"></div>
-    </div>
-    <div class="card">
-      <h3>بيانات العميل</h3>
-      <label>الاسم الكامل *</label><input id="f_name" placeholder="مثال: أحمد محمد">
-      <label>الهاتف *</label><input id="f_phone" placeholder="01xxxxxxxxx">
-      <label>البريد الإلكتروني</label><input id="f_email" placeholder="you@mail.com">
-      <label>العنوان</label><input id="f_address" placeholder="المدينة / المنطقة">
-      <label>ملاحظات</label><textarea id="f_notes" rows="3" placeholder="أي تفاصيل إضافية"></textarea>
-    </div>
-    <div class="card">
-      <h3>اختر طريقة الدفع *</h3>
-      <div class="pay-grid" id="pays"></div>
-      <div class="payinfo" id="payInfo"></div>
-      <p style="font-size:.82rem;color:var(--muted);margin-top:8px;">
-        تنبيه: سيتم تحويل طلبك للمراجعة وتأكيد الدفع. لن يتم عرض "تم الدفع بنجاح" إلا بعد تأكيد حقيقي من بوابة الدفع.
-      </p>
-    </div>
-    <div class="card">
-      <h3>مراجعة الطلب</h3>
-      <div class="summary" id="summary">—</div>
-      <button class="btn" id="submitBtn">تأكيد طلب الشراء</button>
-    </div>
-    <div class="card">
-      <h3>تتبع طلبك</h3>
-      <div style="display:flex;gap:8px;">
-        <input id="trackNo" placeholder="رقم الطلب EK-XXXX">
-        <button class="btn" style="width:auto;padding:12px 22px;" id="trackBtn">تتبع</button>
-      </div>
-      <div id="trackRes" style="margin-top:10px;"></div>
-    </div>
-  </div>
-  <div class="wrap" id="successWrap" style="display:none;max-width:1000px;margin:auto;padding:30px 4% 60px;">
-    <div class="card" style="text-align:center;">
-      <div style="font-size:3rem;">✅</div>
-      <h2>تم استلام طلب الشراء بنجاح</h2>
-      <p style="color:var(--muted);">سيتواصل معك فريق El Kot لتأكيد الطلب والدفع.</p>
-      <div class="summary" id="successBox" style="text-align:right;"></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px;">
-        <a id="sWa" target="_blank" class="btn" style="width:auto;text-decoration:none;display:inline-flex;align-items:center;background:#25D366;color:#fff;min-height:52px;">واتساب</a>
-        <a href="tel:01202022003" class="btn" style="width:auto;text-decoration:none;display:inline-flex;align-items:center;min-height:52px;">اتصال</a>
-        <a href="#/catalog" class="btn" style="width:auto;text-decoration:none;display:inline-flex;align-items:center;background:var(--surface2);color:var(--gold);border:1px solid var(--gold);min-height:52px;">عودة للسيارات</a>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ============================================================
      VIEW: LOGIN
      ============================================================ -->
 <div class="ek-view" id="ek-view-login" hidden>
   <div class="auth-shell">
-    <aside class="auth-brand">
-      <div class="brand-row">
+    <main class="auth-main">
+      <div class="entry-brand">
         <div class="brand-logo" aria-hidden="true">EK</div>
         <div>
           <div class="brand-name">EL KOT</div>
           <div class="brand-sub">Automotive Palace</div>
         </div>
       </div>
-      <div class="brand-hero">
-        <h2>مرحباً بك من جديد في <span>عالم السيارات الفاخرة</span></h2>
-        <p>سجّل دخولك لمتابعة طلباتك، حفظ سياراتك المفضلة، وإدارة حسابك — بتجربة دخول آمنة ومعتمدة.</p>
-        <div class="brand-stats">
-          <div><b>68+</b><small>سيارة متاحة</small></div>
-          <div><b>25+</b><small>ماركة عالمية</small></div>
-          <div><b>5K+</b><small>عميل راضٍ</small></div>
-        </div>
-      </div>
-      <p class="brand-sub" style="font-size:.68rem;">Luxury Motors Egypt</p>
-    </aside>
-
-    <main class="auth-main">
       <div class="auth-card">
-        <div class="auth-top">
-          <a class="back-home" href="index.html"><i class="fas fa-arrow-right"></i> العودة للموقع</a>
-          <a class="back-home" href="#/catalog"><i class="fas fa-car"></i> تصفح السيارات</a>
-        </div>
 
         <div id="alertBox" class="alert" role="alert" aria-live="assertive"></div>
 
@@ -634,7 +532,7 @@
           </div>
           <div class="providers">
             <!-- 🟢 زر جوجل الجديد (يتصل بالسيرفر مباشرة) -->
-            <button type="button" onclick="window.location.href='/api/auth/google'" class="prov-btn prov-google">
+            <button type="button" onclick="ekSocialLogin('google')" class="prov-btn prov-google">
               <span class="prov-ico" aria-hidden="true">
                 <svg viewBox="0 0 48 48">
                   <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -647,7 +545,7 @@
             </button>
             
             <!-- 🔵 زر فيسبوك الجديد (يتصل بالسيرفر مباشرة) -->
-            <button type="button" onclick="window.location.href='/api/auth/facebook'" class="prov-btn prov-facebook">
+            <button type="button" onclick="ekSocialLogin('facebook')" class="prov-btn prov-facebook">
               <span class="prov-ico" aria-hidden="true">
                 <svg viewBox="0 0 36 36">
                   <path fill="#FFFFFF" d="M20.181 35.87c2.038 0 3.707-1.67 3.707-3.707V17.906h3.707c.414 0 .75-.336.75-.75v-5.313c0-.414-.336-.75-.75-.75h-3.707V7.506c0-1.046-.847-1.893-1.893-1.893h-5.313c-.414 0-.75.336-.75.75v5.313H10.55c-.414 0-.75.336-.75.75v5.313c0 .414.336.75.75.75h3.707v14.257c0 2.038 1.67 3.707 3.707 3.707h3.697z"/>
@@ -681,12 +579,12 @@
           </div>
           <form id="formLogin" novalidate>
             <div class="field">
-              <label for="li_email">البريد الإلكتروني <span class="req" aria-hidden="true">*</span></label>
+              <label for="li_email">البريد الإلكتروني أو رقم الهاتف <span class="req" aria-hidden="true">*</span></label>
               <div class="input-wrap">
                 <i class="lead fas fa-envelope" aria-hidden="true"></i>
-                <input type="email" id="li_email" name="email" autocomplete="email" required placeholder="you@example.com" dir="ltr">
+                <input type="text" id="li_email" name="email" autocomplete="username" required placeholder="you@example.com أو 01xxxxxxxxx" dir="ltr">
               </div>
-              <p class="err" id="li_email_err">أدخل بريداً إلكترونياً صحيحاً.</p>
+              <p class="err" id="li_email_err">أدخل بريداً إلكترونياً صحيحاً أو رقم هاتف (8 أرقام على الأقل).</p>
             </div>
             <div class="field">
               <label for="li_pass">كلمة المرور <span class="req" aria-hidden="true">*</span></label>
@@ -730,15 +628,15 @@
               <p class="err" id="su_name_err">أدخل اسماً (حرفين على الأقل).</p>
             </div>
             <div class="field">
-              <label for="su_email">البريد الإلكتروني <span class="req" aria-hidden="true">*</span></label>
+              <label for="su_email">البريد الإلكتروني <span style="color:var(--muted);font-weight:400;">(أو اتركه واستخدم رقم الهاتف)</span></label>
               <div class="input-wrap">
                 <i class="lead fas fa-envelope" aria-hidden="true"></i>
-                <input type="email" id="su_email" autocomplete="email" required placeholder="you@example.com" dir="ltr">
+                <input type="email" id="su_email" autocomplete="email" placeholder="you@example.com" dir="ltr">
               </div>
               <p class="err" id="su_email_err">أدخل بريداً إلكترونياً صحيحاً.</p>
             </div>
             <div class="field">
-              <label for="su_phone">رقم الهاتف</label>
+              <label for="su_phone">رقم الهاتف <span style="color:var(--muted);font-weight:400;">(مطلوب لو ما فيش بريد)</span></label>
               <div class="input-wrap">
                 <i class="lead fas fa-phone" aria-hidden="true"></i>
                 <input type="tel" id="su_phone" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr">
@@ -776,6 +674,33 @@
           <p class="switch-line">
             لديك حساب بالفعل؟
             <button type="button" data-go="login">تسجيل الدخول</button>
+          </p>
+        </section>
+
+        <!-- VIEW: VERIFY EMAIL -->
+        <section id="view-verify" class="auth-view" aria-labelledby="verifyTitle">
+          <div class="auth-head">
+            <div class="halo" aria-hidden="true"><i class="fas fa-envelope-open-text"></i></div>
+            <h1 id="verifyTitle">تأكيد البريد الإلكتروني</h1>
+            <p>أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى <b id="verifyEmail" dir="ltr" style="color:var(--gold-light)"></b></p>
+          </div>
+          <form id="formVerify" novalidate>
+            <div class="field">
+              <label for="vf_code">رمز التفعيل <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-wrap">
+                <i class="lead fas fa-shield-halved" aria-hidden="true"></i>
+                <input type="text" id="vf_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" dir="ltr">
+              </div>
+              <p class="err" id="vf_code_err">أدخل الرمز المكوّن من 6 أرقام.</p>
+            </div>
+            <button type="submit" class="btn-primary" id="btnVerify">تأكيد الحساب</button>
+          </form>
+          <p class="switch-line" style="margin-top:10px;">
+            <button type="button" id="btnResend" class="linklike">إعادة إرسال الرمز</button>
+          </p>
+          <p class="dev-note" id="verifyNote">الرمز صالح 15 دقيقة ولمرة واحدة.</p>
+          <p class="switch-line" style="margin-top:4px;">
+            <button type="button" data-go="login" style="color:var(--muted);font-weight:600;">العودة لتسجيل الدخول</button>
           </p>
         </section>
 
@@ -875,7 +800,6 @@
         </div>
         <nav aria-label="أقسام الحساب">
           <a href="#profile" data-tab="profile" class="active"><i class="fas fa-id-card"></i> الملف الشخصي</a>
-          <a href="#orders" data-tab="orders"><i class="fas fa-receipt"></i> طلباتي</a>
           <a href="#favorites" data-tab="favorites"><i class="fas fa-heart"></i> السيارات المفضلة</a>
           <a href="#requests" data-tab="requests"><i class="fas fa-envelope-open-text"></i> طلبات التواصل</a>
           <a href="#settings" data-tab="settings"><i class="fas fa-cog"></i> إعدادات الحساب</a>
@@ -912,16 +836,6 @@
                 <i class="fas fa-save"></i> حفظ التغييرات
               </button>
             </form>
-          </div>
-        </section>
-
-        <!-- ORDERS -->
-        <section id="panel-orders" class="panel" aria-labelledby="hOrders">
-          <div class="card-box">
-            <h2 id="hOrders"><i class="fas fa-receipt"></i> طلباتي</h2>
-            <div id="ordersList" aria-live="polite">
-              <div class="skel"></div><div class="skel"></div>
-            </div>
           </div>
         </section>
 
@@ -1008,7 +922,6 @@
       <h3 style="color:var(--gold);">EL KOT • Admin</h3><br>
       <a href="#" data-tab="overview" class="active">الملخص</a>
       <a href="#" data-tab="cars">السيارات</a>
-      <a href="#" data-tab="orders">الطلبات</a>
       <a href="#" data-tab="messages">الرسائل</a>
       <a href="#" data-tab="customers">العملاء</a>
       <a href="#" id="logoutBtn">تسجيل خروج</a>
@@ -1039,6 +952,7 @@
           <input id="c_engine" placeholder="Engine">
           <input id="c_trans" placeholder="Transmission">
           <input id="c_fuel" placeholder="Fuel">
+          <input id="c_code" placeholder="كود العربية (مثال: EK-0004)">
           <input id="c_img" placeholder="Image URL (primary)">
           <input id="c_color" placeholder="Color">
           <input id="c_imgs" placeholder="صور إضافية (افصل بين الروابط بفاصلة ,)">
@@ -1073,16 +987,6 @@
           </table>
         </div>
       </div>
-      <div id="tab-orders" class="hidden">
-        <div style="overflow:auto;">
-          <table>
-            <thead>
-              <tr><th>رقم</th><th>عميل</th><th>سيارة</th><th>إجمالي</th><th>دفع</th><th>حالة</th><th>تحديث</th></tr>
-            </thead>
-            <tbody id="ordersBody"></tbody>
-          </table>
-        </div>
-      </div>
       <div id="tab-messages" class="hidden">
         <div style="overflow:auto;">
           <table>
@@ -1097,7 +1001,7 @@
         <div style="overflow:auto;">
           <table>
             <thead>
-              <tr><th>الاسم</th><th>هاتف</th><th>بريد</th><th>طلبات</th></tr>
+              <tr><th>الاسم</th><th>هاتف</th><th>بريد</th></tr>
             </thead>
             <tbody id="custBody"></tbody>
           </table>
@@ -1127,11 +1031,288 @@ function checkAuthState() {
   if (navUserName) navUserName.textContent = token ? (name ? 'أهلاً، ' + name : 'حسابي') : 'تسجيل الدخول';
 }
 document.addEventListener('DOMContentLoaded', checkAuthState);
+
+// دخول اجتماعي — يشتغل فقط لو مفاتيح OAuth مضبوطة على السيرفر، وإلا نوضح السبب
+function ekShowAlert(msg) {
+  var box = document.getElementById('alertBox');
+  if (!box) { alert(msg); return; }
+  box.textContent = msg;
+  box.classList.add('show');
+  box.style.display = 'block';
+  box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+async function ekSocialLogin(provider) {
+  var names = { google: 'Google', facebook: 'Facebook' };
+  try {
+    var res = await fetch('/api/auth/status');
+    var st = await res.json();
+    if (st && st[provider]) { window.location.href = '/api/auth/' + provider; return; }
+  } catch (e) { /* السيرفر مش متاح */ }
+  ekShowAlert('الدخول بحساب ' + (names[provider] || provider) +
+    ' غير مفعّل على الموقع حالياً (محتاج مفاتيح OAuth من صاحب الموقع). استخدم البريد الإلكتروني وكلمة المرور.');
+}
+
+/* ============================================================
+   INNER AUTH VIEW (#/login) — wired to the same API as login.html
+   ============================================================ */
+(function ekAuthWiring() {
+  var view = document.getElementById('ek-view-login');
+  if (!view) return;
+
+  function alertBox() { return document.getElementById('alertBox'); }
+  function setAlert(msg, kind) {
+    var box = alertBox();
+    if (!box) return;
+    box.className = 'alert ' + (kind || 'alert-error') + ' show';
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+  function clearAlert() {
+    var box = alertBox();
+    if (!box) return;
+    box.className = 'alert';
+    box.textContent = '';
+    box.style.display = 'none';
+  }
+  function show(name) {
+    var found = false;
+    view.querySelectorAll('.auth-view').forEach(function (s) {
+      var on = s.id === 'view-' + name;
+      s.classList.toggle('active', on);
+      if (on) found = true;
+    });
+    if (found) clearAlert();
+  }
+  window.ekAuthShow = show;
+
+  function fieldErr(id, bad, msg) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (msg) el.textContent = msg;
+    el.classList.toggle('show', !!bad);
+  }
+  function emailOk(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
+  function phoneOk(v) { return String(v || '').replace(/\D/g, '').length >= 8; }
+  function identOk(v) { return emailOk(v) || phoneOk(v); }
+  function passOk(v) { return v.length >= 8 && /[A-Za-z]/.test(v) && /\d/.test(v); }
+  function saveSession(data) {
+    var token = (data && data.token) || '';
+    var name = (data && data.user && data.user.name) || '';
+    try {
+      localStorage.setItem('elkot_token', token);
+      localStorage.setItem('token', token);
+      if (name) { localStorage.setItem('elkot_name', name); localStorage.setItem('userName', name); }
+    } catch (e) {}
+    if (typeof checkAuthState === 'function') checkAuthState();
+  }
+  async function post(path, body) {
+    var res = await fetch('/api' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    var data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok || !data.success) {
+      var err = new Error(data.message || 'تعذر إكمال الطلب، جرّب تاني.');
+      err.code = data.code;
+      err.email = data.email;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  }
+
+  view.addEventListener('click', function (e) {
+    var go = e.target.closest ? e.target.closest('[data-go]') : null;
+    if (go) { e.preventDefault(); show(go.getAttribute('data-go')); return; }
+    var tp = e.target.closest ? e.target.closest('.toggle-pass') : null;
+    if (tp) {
+      var input = document.getElementById(tp.getAttribute('data-toggle'));
+      if (input) {
+        var wasPass = input.type === 'password';
+        input.type = wasPass ? 'text' : 'password';
+        tp.setAttribute('aria-label', wasPass ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+      }
+    }
+  });
+
+  var sp = document.getElementById('su_pass');
+  if (sp) sp.addEventListener('input', function () {
+    var v = sp.value, s = 0;
+    if (v.length >= 8) s++;
+    if (/[A-Za-z]/.test(v) && /\d/.test(v)) s++;
+    if (v.length >= 12) s++;
+    if (/[^A-Za-z0-9]/.test(v)) s++;
+    var bar = document.getElementById('su_strength');
+    if (bar) bar.className = 'strength' + (s ? ' s' + s : '');
+  });
+
+  var fLogin = document.getElementById('formLogin');
+  if (fLogin) fLogin.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    clearAlert();
+    var email = ((document.getElementById('li_email') || {}).value || '').trim();
+    var pass = (document.getElementById('li_pass') || {}).value || '';
+    var ok = true;
+    fieldErr('li_email_err', !identOk(email)); ok = ok && identOk(email);
+    fieldErr('li_pass_err', !pass); ok = ok && !!pass;
+    if (!ok) return;
+    var btn = document.getElementById('btnLogin');
+    if (btn) btn.disabled = true;
+    try {
+      var data = await post('/login', { email: email, password: pass });
+      saveSession(data);
+      setAlert('تم تسجيل الدخول بنجاح، جاري تحويلك...', 'alert-ok');
+      setTimeout(function () {
+        if (typeof window.EK_OPEN_GATE === 'function') window.EK_OPEN_GATE();
+        location.hash = '#/home';
+        location.reload();
+      }, 900);
+    } catch (err) {
+      if (err.code === 'email_not_verified') {
+        showVerify(err.email || email, 'حسابك موجود لكنه لم يُفعَّل بعد. اطلب رمزاً جديداً لو انتهت صلاحية الرمز القديم.');
+        setAlert(err.message, 'alert-info');
+        return;
+      }
+      setAlert(err.message, 'alert-error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  var fSignup = document.getElementById('formSignup');
+  if (fSignup) fSignup.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var sbtn = document.getElementById('btnSignup');
+    if (sbtn && sbtn.getAttribute('data-gate-ready') === '1') {
+      if (typeof window.EK_OPEN_GATE === 'function') window.EK_OPEN_GATE();
+      location.hash = '#/home';
+      return;
+    }
+    clearAlert();
+    var name = ((document.getElementById('su_name') || {}).value || '').trim();
+    var email = ((document.getElementById('su_email') || {}).value || '').trim();
+    var phone = ((document.getElementById('su_phone') || {}).value || '').trim();
+    var p1 = (document.getElementById('su_pass') || {}).value || '';
+    var p2 = (document.getElementById('su_pass2') || {}).value || '';
+    var ok = true;
+    fieldErr('su_name_err', name.length < 2); ok = ok && name.length >= 2;
+    var emailBad = email && !emailOk(email);
+    var phoneBad = phone && !phoneOk(phone);
+    var missingBoth = !email && !phone;
+    fieldErr('su_email_err', emailBad || missingBoth); ok = ok && !emailBad && !missingBoth;
+    fieldErr('su_phone_err', phoneBad); ok = ok && !phoneBad;
+    fieldErr('su_pass_err', !passOk(p1)); ok = ok && passOk(p1);
+    fieldErr('su_pass2_err', p1 !== p2); ok = ok && p1 === p2;
+    if (!ok) return;
+    var btn = document.getElementById('btnSignup');
+    if (btn) btn.disabled = true;
+    try {
+      var data = await post('/register', { name: name, email: email, password: p1, phone: phone });
+      if (data.verification_required) {
+        if (data.code_sent) {
+          showVerify(data.email, 'الرمز صالح 15 دقيقة. لو ما وصلك، اضغط إعادة إرسال الرمز.');
+          setAlert('أرسلنا رمزاً مكوّناً من 6 أرقام إلى ' + data.email, 'alert-ok');
+        } else {
+          showVerify(data.email, 'تعذّر إرسال الرمز إلى هذا البريد الآن. جرّب إعادة الإرسال، ولو استمرت المشكلة تواصل معنا.');
+          setAlert('أنشأنا الحساب، لكن إرسال الرمز إلى ' + data.email + ' لم ينجح الآن.', 'alert-error');
+        }
+        return;
+      }
+      saveSession(data);
+      if (data.phone_unverified) {
+        setAlert('تم إنشاء حسابك. رقم الهاتف غير مُتحقَّق منه — لا نرسل رسائل SMS، ويمكنك إضافة بريد لاحقاً.', 'alert-ok');
+        var sb = document.getElementById('btnSignup');
+        if (sb) { sb.textContent = 'الدخول إلى الموقع'; sb.setAttribute('data-gate-ready', '1'); }
+        return;
+      }
+      setAlert('تم إنشاء حسابك بنجاح، جاري تحويلك...', 'alert-ok');
+      setTimeout(function () {
+        if (typeof window.EK_OPEN_GATE === 'function') window.EK_OPEN_GATE();
+        location.hash = '#/home';
+        location.reload();
+      }, 900);
+    } catch (err) {
+      setAlert(err.message, 'alert-error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  var pendingEmail = '';
+  function showVerify(email, note) {
+    pendingEmail = email || '';
+    var el = document.getElementById('verifyEmail');
+    if (el) el.textContent = pendingEmail;
+    var n = document.getElementById('verifyNote');
+    if (n && note) n.textContent = note;
+    show('verify');
+    var c = document.getElementById('vf_code');
+    if (c) { c.value = ''; setTimeout(function () { c.focus(); }, 90); }
+  }
+  window.ekShowVerify = showVerify;
+
+  var fVerify = document.getElementById('formVerify');
+  if (fVerify) fVerify.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    clearAlert();
+    var code = (((document.getElementById('vf_code') || {}).value) || '').replace(/\D/g, '');
+    fieldErr('vf_code_err', code.length !== 6);
+    if (code.length !== 6) return;
+    var btn = document.getElementById('btnVerify');
+    if (btn) btn.disabled = true;
+    try {
+      var data = await post('/verify/email', { email: pendingEmail, code: code });
+      saveSession(data);
+      setAlert('تم تفعيل حسابك، جاري تحويلك...', 'alert-ok');
+      setTimeout(function () {
+        if (typeof window.EK_OPEN_GATE === 'function') window.EK_OPEN_GATE();
+        location.hash = '#/home';
+        location.reload();
+      }, 900);
+    } catch (err) {
+      setAlert(err.message, 'alert-error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  var btnResend = document.getElementById('btnResend');
+  if (btnResend) btnResend.addEventListener('click', async function () {
+    if (!pendingEmail) return;
+    btnResend.disabled = true;
+    clearAlert();
+    try {
+      await post('/verify/resend', { email: pendingEmail });
+      setAlert('أرسلنا رمزاً جديداً إلى ' + pendingEmail, 'alert-ok');
+    } catch (err) {
+      setAlert(err.message, 'alert-error');
+    } finally {
+      setTimeout(function () { btnResend.disabled = false; }, 4000);
+    }
+  });
+
+  var fForgot = document.getElementById('formForgot');
+  if (fForgot) fForgot.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = ((document.getElementById('fg_email') || {}).value || '').trim();
+    fieldErr('fg_email_err', !emailOk(email));
+    if (!emailOk(email)) return;
+    setAlert('استعادة كلمة المرور غير مفعّلة على الموقع بعد. للتواصل مع الإدارة: 01202022003 (اتصال أو واتساب).', 'alert-info');
+  });
+
+  var fReset = document.getElementById('formReset');
+  if (fReset) fReset.addEventListener('submit', function (e) {
+    e.preventDefault();
+    setAlert('تعيين كلمة مرور جديدة يحتاج رابط استعادة من الإدارة، وهو غير مفعّل بعد. للتواصل: 01202022003.', 'alert-info');
+  });
+})();
 </script>
 
 <!-- سكريبت الواجهة الأساسي الخاص بك -->
-<script src="elkot-core.js?v=6"></script>
-<script src="script.js?v=6"></script>
-<script src="admin.js?v=6"></script>
+<script src="elkot-core.js?v=23"></script>
+<script src="script.js?v=20"></script>
+<script src="admin.js?v=16"></script>
 </body>
 </html>
