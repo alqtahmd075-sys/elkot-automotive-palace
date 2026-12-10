@@ -175,6 +175,7 @@
               <li><i class="fas fa-tag"></i> الحالة: ${esc(ar(AR_COND, c.condition))}</li>
               <li><i class="fas fa-circle-check"></i> التوفر: ${esc(ar(AR_CAR_STATUS, c.status))}</li>
               ${c.mileage ? `<li><i class="fas fa-road"></i> الممشى: ${esc(Number(c.mileage).toLocaleString('en-US'))} كم</li>` : ''}
+              ${c.branch ? `<li><i class="fas fa-location-dot"></i> الفرع: ${esc(c.branch)}</li>` : ''}
               ${(c.colors || []).length ? `<li><i class="fas fa-palette"></i> الألوان: ${esc((c.colors || []).map(x => x.name || x).filter(Boolean).join('، '))}</li>` : ''}
             </ul>
             <p>${esc(c.description || '')}</p>
