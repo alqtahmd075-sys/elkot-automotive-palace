@@ -13,16 +13,16 @@ document.getElementById('logoutBtn').onclick = () => {
 localStorage.removeItem('elkot_token');
 if (window.ElKotRouter) ElKotRouter.go('home'); else location.reload();
 };
-function showDash() { loginBox.classList.add('hidden'); dash.classList.remove('hidden'); loadStats(); loadCars(); loadOrders(); loadMsgs(); loadCusts(); }
+function showDash() { loginBox.classList.add('hidden'); dash.classList.remove('hidden'); loadStats(); loadCars(); loadMsgs(); loadCusts(); }
 document.querySelectorAll('#ek-view-admin .side a[data-tab]').forEach(a => a.onclick = (e) => {
 e.preventDefault(); document.querySelectorAll('#ek-view-admin .side a').forEach(x => x.classList.remove('active')); a.classList.add('active');
-['overview','cars','orders','messages','customers'].forEach(t => document.getElementById('tab-'+t).classList.add('hidden'));
+['overview','cars','messages','customers'].forEach(t => document.getElementById('tab-'+t).classList.add('hidden'));
 document.getElementById('tab-'+a.dataset.tab).classList.remove('hidden');
 document.getElementById('tabTitle').textContent = a.textContent;
 });
 async function loadStats() {
 try { const r = await ElKot.api('/admin/dashboard'); const d = r.data;
-stats.innerHTML = [['سيارات',d.totalVehicles],['متاح',d.available],['محجوز',d.reserved],['مباع',d.sold],['طلبات',d.totalOrders],['معلقة',d.pendingOrders],['مكتملة',d.completedOrders],['رسائل',d.newMessages]].map(([l,v])=>`<div class="stat"><div>${l}</div><b>${v}</b></div>`).join('');
+stats.innerHTML = [['سيارات',d.totalVehicles],['متاح',d.available],['محجوز',d.reserved],['مباع',d.sold],['رسائل',d.newMessages]].map(([l,v])=>`<div class="stat"><div>${l}</div><b>${v}</b></div>`).join('');
 } catch (e) { stats.innerHTML = 'خطأ: ' + esc(e.message); }
 }
 
@@ -30,13 +30,13 @@ let editingId = null;
 async function loadCars() {
 const s = carSearch.value || ''; const st = carStatus.value || '';
 const r = await ElKot.api(`/cars?search=${encodeURIComponent(s)}${st ? '&status='+st : ''}&limit=50`);
-carsBody.innerHTML = r.data.map(v => `<tr><td>${esc(v.brand)} ${esc(v.model)} ${esc(v.year)}</td><td>${ElKot.fmt(ElKot.finalPrice(v))}</td><td>${esc(v.status)}</td><td><button class="btn" onclick="editCar('${v.id}')">تعديل</button> <button class="danger" onclick="delCar('${v.id}')">حذف</button> <button class="btn" onclick="dupCar('${v.id}')">نسخ</button></td></tr>`).join('');
+carsBody.innerHTML = r.data.map(v => `<tr><td>${esc(v.brand)} ${esc(v.model)} ${esc(v.year)}</td><td>${ElKot.fmt(ElKot.finalPrice(v))}</td><td>${esc(({AVAILABLE:'متاح',RESERVED:'محجوز',SOLD:'مباع',PENDING:'قيد المراجعة'})[v.status]||v.status)}</td><td><button class="btn" onclick="editCar('${v.id}')">تعديل</button> <button class="danger" onclick="delCar('${v.id}')">حذف</button> <button class="btn" onclick="dupCar('${v.id}')">نسخ</button></td></tr>`).join('');
 window._cars = Object.fromEntries(r.data.map(v => [v.id, v]));
 }
 carSearchBtn.onclick = loadCars;
 addCarBtn.onclick = () => { editingId = null; window._imgItems = []; window._primaryIdx = 0; imgList.innerHTML = ''; carFormTitle.textContent = 'إضافة سيارة'; carForm.classList.toggle('hidden'); };
 window.editCar = (id) => { const v = window._cars[id]; editingId = id; carForm.classList.remove('hidden');
-c_brand.value=v.brand;c_model.value=v.model;c_year.value=v.year;c_price.value=v.price;c_sale.value=v.salePrice||'';c_disc.value=v.discountPercentage||0;
+c_brand.value=v.brand;c_model.value=v.model;c_year.value=v.year;c_price.value=v.price;c_sale.value=v.salePrice||'';c_disc.value=v.discountPercentage||0;c_code.value=v.code||'';
 c_engine.value=v.engine||'';c_trans.value=v.transmission||'';c_fuel.value=v.fuelType||'';
 c_img.value=(v.images.find(i=>i.isPrimary)||v.images[0]||{}).imageUrl||'';
 c_imgs.value=(v.images||[]).slice(1).map(i=>i.imageUrl).join(', ');
@@ -70,7 +70,7 @@ if (files && files.length) {
   const up = await fetch(ElKot.API_BASE + '/upload/multiple', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd }).then(r => r.json());
   (up.urls || []).forEach(u => urls.push(u));
 }
-const body = { brand:c_brand.value, model:c_model.value, year:Number(c_year.value), price:Number(c_price.value), salePrice:c_sale.value?Number(c_sale.value):null, discountPercentage:Number(c_disc.value||0), engine:c_engine.value, transmission:c_trans.value, fuelType:c_fuel.value, category:c_cat.value, condition:c_cond.value, status:c_status.value, featured:c_feat.checked };
+const body = { code:c_code.value.trim(), brand:c_brand.value, model:c_model.value, year:Number(c_year.value), price:Number(c_price.value), salePrice:c_sale.value?Number(c_sale.value):null, discountPercentage:Number(c_disc.value||0), engine:c_engine.value, transmission:c_trans.value, fuelType:c_fuel.value, category:c_cat.value, condition:c_cond.value, status:c_status.value, featured:c_feat.checked };
 if(urls.length) body.images = urls.map((u, i) => ({ imageUrl: u, altText: body.brand + ' ' + body.model, isPrimary: i === (window._primaryIdx || 0), sortOrder: i }));
 if(c_color.value) body.colors=[{name:c_color.value,available:true}];
 if(!body.brand||!body.model||!body.year||!body.price) return alert('أكمل الحقول المطلوبة');
@@ -78,11 +78,6 @@ if(editingId) await ElKot.api('/cars/'+editingId,{method:'PUT',body:JSON.stringi
 else await ElKot.api('/cars',{method:'POST',body:JSON.stringify(body)});
 carForm.classList.add('hidden'); loadCars(); loadStats();
 };
-async function loadOrders() {
-const r = await ElKot.api('/orders?limit=50');
-ordersBody.innerHTML = r.data.map(o => `<tr><td>${esc(o.orderNumber)}</td><td>${esc(o.customer.name)}<br>${esc(o.customer.phone)}</td><td>${esc(o.vehicle.brand)} ${esc(o.vehicle.model)}</td><td>${ElKot.fmt(o.totalAmount)}</td><td>${esc(o.paymentMethod)}/${esc(o.paymentStatus)}</td><td>${esc(o.orderStatus)}</td><td><select onchange="setOrder('${o.id}',this.value)"><option value="">--</option><option>PENDING</option><option>CONFIRMED</option><option>RESERVED</option><option>PROCESSING</option><option>COMPLETED</option><option>CANCELLED</option></select></td></tr>`).join('');
-}
-window.setOrder = async (id,s) => { if(!s)return; await ElKot.api('/orders/'+id+'/status',{method:'PUT',body:JSON.stringify({orderStatus:s})}); loadOrders(); loadStats(); };
 async function loadMsgs() {
 const r = await ElKot.api('/contact');
 msgBody.innerHTML = r.data.map(m => `<tr><td>${esc(m.name)}</td><td>${esc(m.email)}<br>${esc(m.phone||'')}</td><td>${esc((m.message||'').slice(0,120))}</td><td><select onchange="setMsg('${m.id}',this.value)"><option>${esc(m.status)}</option><option>NEW</option><option>READ</option><option>REPLIED</option><option>CLOSED</option></select></td></tr>`).join('');
@@ -90,7 +85,7 @@ msgBody.innerHTML = r.data.map(m => `<tr><td>${esc(m.name)}</td><td>${esc(m.emai
 window.setMsg = async (id,s) => { await ElKot.api('/contact/'+id,{method:'PUT',body:JSON.stringify({status:s})}); loadMsgs(); loadStats(); };
 async function loadCusts() {
 const r = await ElKot.api('/admin/customers');
-custBody.innerHTML = r.data.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.email||'-')}</td><td>${c.orders.length}</td></tr>`).join('');
+custBody.innerHTML = r.data.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.email||'-')}</td></tr>`).join('');
 }
 
 // --- activation (router hook for the merged index.html) ---------------
