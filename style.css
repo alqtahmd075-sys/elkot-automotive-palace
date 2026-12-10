@@ -218,7 +218,7 @@ header#header.scrolled{padding-top:0;background:rgba(8,10,14,.98);}
   background:
     radial-gradient(ellipse 80% 60% at 50% 100%, rgba(201,168,76,0.12) 0%, transparent 70%),
     linear-gradient(180deg,rgba(8,10,14,0.3) 0%,rgba(8,10,14,0.85) 60%,var(--black) 100%),
-    url('https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=1800&q=80') center/cover no-repeat;
+    url('/images/bg-hero.jpg') center/cover no-repeat;
 }
 .hero-content{max-width:860px;padding:0 20px;}
 .hero-tag{
@@ -1011,7 +1011,7 @@ footer{
 }
 #ek-view-login .auth-brand::after{
   content:"";position:absolute;inset:0;
-  background:url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1400&q=80') center/cover no-repeat;
+  background:url('/images/bg-section.jpg') center/cover no-repeat;
   opacity:.14;pointer-events:none;
 }
 #ek-view-login .auth-brand>*{position:relative;z-index:1;}
@@ -1472,10 +1472,136 @@ footer{
 /* price row (cards, vehicle page, checkout review) */
 .price-row{display:block;margin:10px 0;line-height:2}
 .price-row b{display:inline;white-space:nowrap}
-.price-row s{display:inline;margin-inline-start:8px;opacity:.55;font-size:.85em;white-space:nowrap}
+.price-row s{display:inline;margin-inline-start:8px;opacity:.55;font-size:.85rem;white-space:nowrap}
 
 /* label/value rows used by the order confirmation and tracking result */
 .row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.06)}
 .row:last-child{border-bottom:none}
 .row span{color:var(--muted)}
 .row b{white-space:nowrap}
+
+/* ============================================================
+   IMAGE ZOOM (lightbox) + mobile
+   ============================================================ */
+.zoomable{cursor:zoom-in;}
+.car-img-wrap img{transition:transform .5s cubic-bezier(.25,.8,.25,1);}
+.car-card:hover .car-img-wrap img{transform:scale(1.04);}
+.g-item img{cursor:zoom-in;}
+.lightbox-overlay{padding:16px;}
+@media (max-width:600px){
+  .lightbox-img{max-width:96vw;max-height:80vh;border-radius:12px;}
+  .lightbox-close{top:10px;right:10px;width:44px;height:44px;}
+}
+
+/* ============================================================
+   MOBILE CHROME (compact top bar so the header is never covered)
+   ============================================================ */
+@media (max-width:768px){
+  .topbar{padding:4px 8px;gap:6px;}
+  .topbar a{padding:3px 9px;}
+}
+
+/* ============================================================
+   BRAND FIT (small phones: keep the logo mark on one line)
+   ============================================================ */
+@media (max-width:480px){
+  .brand{gap:8px;}
+  .brand-logo{width:38px;height:38px;flex:none;}
+  .brand-name{letter-spacing:2px;line-height:1.1;}
+  .brand-sub{letter-spacing:2px;}
+  .nav-inner{padding:8px 0;gap:8px;}
+}
+
+/* ============================================================
+   HERO CLEARANCE (no demo box: hero starts below the fixed chrome)
+   ============================================================ */
+@media (max-width:768px){
+  .hero{min-height:auto;padding-top:190px;padding-bottom:70px;}
+}
+
+/* ============================================================
+   HEADER FIT (small phones): menu + cart + login must stay on screen
+   ============================================================ */
+.nav-login-btn{padding:8px 18px;border-radius:25px;font-weight:700;text-decoration:none;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+@media (max-width:480px){
+  .nav-inner{gap:6px;}
+  .brand{min-width:0;flex-shrink:1;}
+  .nav-actions{gap:6px;min-width:0;flex-shrink:1;}
+  .nav-login-btn{padding:7px 11px;gap:4px;}
+  .ek-cart-btn{padding:7px 9px;}
+  .ek-cart-btn>span:not(.ek-cart-count){display:none;}
+  .menu-toggle{flex:none;}
+}
+
+
+/* ============================================================
+   ENTRY SCREEN - account only (no hero, no sales copy)
+   ============================================================ */
+#ek-view-login .auth-shell{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100vh;padding:40px 16px;
+}
+#ek-view-login .auth-brand{display:none;}
+#ek-view-login .auth-main{
+  display:flex;flex-direction:column;align-items:center;gap:16px;
+  width:100%;max-width:440px;padding:0;
+}
+#ek-view-login .auth-card{width:100%;max-width:440px;}
+#ek-view-login .entry-brand{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 4px;}
+#ek-view-login .entry-brand .brand-logo{
+  width:46px;height:46px;border-radius:50%;border:2px solid var(--gold);
+  background:linear-gradient(135deg,#1a1200,#2e2000);display:grid;place-items:center;
+  font-weight:900;color:var(--gold-light);flex:none;
+}
+#ek-view-login .entry-brand .brand-name{font-weight:900;letter-spacing:.12em;color:var(--gold-light);}
+#ek-view-login .entry-brand .brand-sub{letter-spacing:.22em;color:var(--muted);text-transform:uppercase;}
+@media (max-width:520px){
+  #ek-view-login .auth-shell{padding:26px 14px 40px;justify-content:flex-start;}
+}
+
+/* vehicle CTA: ask about this car (WhatsApp / email) */
+#ek-view-vehicle .v-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;}
+@media (max-width:520px){ #ek-view-vehicle .v-cta{flex-direction:column;} #ek-view-vehicle .v-cta a{width:100%;} }
+
+/* ============================================================
+   Catalogue card media + price row (no blank panels, no overlap)
+   ============================================================ */
+.car-media{
+  position:relative;width:100%;height:200px;overflow:hidden;
+  background:linear-gradient(135deg,#141a24,#0b0f16);
+  display:flex;align-items:center;justify-content:center;
+}
+.car-media img{width:100%;height:100%;object-fit:cover;object-position:center center;display:block;}
+.car-media .no-img-label{display:none;color:var(--muted);font-size:.85rem;text-align:center;padding:0 14px;line-height:1.7;}
+.car-media.no-img img{display:none;}
+.car-media.no-img .no-img-label{display:block;}
+.badge-off{
+  position:absolute;top:10px;inset-inline-start:10px;z-index:2;
+  background:#C0392B;color:#fff;font-size:.75rem;font-weight:800;
+  padding:4px 10px;border-radius:999px;line-height:1.4;white-space:nowrap;
+}
+.price-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:10px 0;line-height:1.5;}
+.price-row>b,.price-row>s{white-space:nowrap;}
+.price-row>s{margin:0;opacity:.6;font-size:.85rem;text-decoration:line-through;}
+.price-row>.badge-off{position:static;top:auto;inset-inline-start:auto;align-self:center;}
+@media (max-width:520px){ .car-media{height:230px;} }
+
+/* card actions: "التفاصيل" + WhatsApp icon */
+.wa-icon{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:46px;height:46px;min-height:46px;flex:0 0 auto;border-radius:14px;
+  background:#25D366;color:#fff!important;font-size:1.3rem;text-decoration:none;
+  box-shadow:0 6px 18px rgba(37,211,102,.28);transition:filter .2s,transform .2s;
+}
+.wa-icon:hover{filter:brightness(1.08);transform:translateY(-1px);}
+.wa-icon i{line-height:1;}
+#ek-view-catalog .card-actions{align-items:center;}
+#ek-view-catalog .card-actions .btn{flex:1;margin-top:0;text-align:center;}
+#ek-view-vehicle .wa-icon-lg{width:56px;height:56px;min-height:56px;font-size:1.6rem;border-radius:16px;}
+/* car code on the details page */
+.car-code{color:var(--muted);font-size:.88rem;letter-spacing:.4px;margin:4px 0 10px;}
+.car-code b{color:var(--gold-light);letter-spacing:1px;}
+/* vehicle gallery thumbnails (only shown when a car has more than one photo) */
+#ek-view-vehicle .v-thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+#ek-view-vehicle .v-thumbs img{width:84px;height:60px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer;opacity:.75;}
+#ek-view-vehicle .v-thumbs img.on{border-color:var(--gold);opacity:1;}
