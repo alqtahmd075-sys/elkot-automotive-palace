@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://elkot-automotive-palace.vercel.app/sitemap.xml
