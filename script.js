@@ -385,8 +385,6 @@ const applyFilterEl = document.getElementById('applyFilter');
 if(applyFilterEl){
   applyFilterEl.addEventListener('click', () => {
     const brand = fBrandEl.value;
-    const type = fTypeEl.value;
-    const price = fPriceEl.value;
     if(brand) currentBrandNew = brand;
     else currentBrandNew = 'all';
     applyFilters();
@@ -395,21 +393,7 @@ if(applyFilterEl){
 }
 
 /* ============================================================
-   11. TOAST
-   ============================================================ */
-let toastTimer;
-function showToast(msg, icon = 'fa-circle-check'){
-  const toast = document.getElementById('toast');
-  if(!toast) return;
-  document.getElementById('toastMsg').textContent = msg;
-  toast.querySelector('i').className = `fa-solid ${icon}`;
-  toast.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
-}
-
-/* ============================================================
-   12. CONTACT FORM
+   11. CONTACT FORM
    ============================================================ */
 (function(){
   const btn = document.getElementById('cfBtn');
@@ -457,7 +441,7 @@ function showToast(msg, icon = 'fa-circle-check'){
 })();
 
 /* ============================================================
-   13. INIT
+   12. INIT
    ============================================================ */
 renderGrid('newGrid', newCars, true);
 renderGrid('usedGrid', usedCars, false);
@@ -468,7 +452,7 @@ const yearEl = document.getElementById('year');
 if(yearEl) yearEl.textContent = new Date().getFullYear();
 
 /* ============================================================
-   14. ROUTER
+   13. ROUTER
    ============================================================ */
 (function () {
   var VIEWS = ['home','catalog','vehicle','login','account','admin'];
@@ -518,7 +502,7 @@ if(yearEl) yearEl.textContent = new Date().getFullYear();
 })();
 
 /* ============================================================
-   15. فتح قسم محدد تلقائياً عند فتح تاب جديد (?section=)
+   14. فتح قسم محدد تلقائياً عند فتح تاب جديد (?section=)
    ============================================================ */
 window.addEventListener('load', () => {
   // 1) معالجة الروابط التي تحتوي على ?section=...
@@ -547,7 +531,7 @@ window.addEventListener('load', () => {
 });
 
 /* ============================================================
-   16. CHROME FIT — header sits under the real top-bar height and the
+   15. CHROME FIT — header sits under the real top-bar height and the
    demo note starts below both (mobile top-bar wraps to several rows)
    ============================================================ */
 function fitChrome(){
