@@ -10,7 +10,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (token && name) {
     localStorage.setItem('token', token);
+    localStorage.setItem('elkot_token', token);
     localStorage.setItem('userName', name);
+    localStorage.setItem('elkot_name', name);
     // نظف الرابط عشان ميبقاش شكله وحش
     window.history.replaceState({}, document.title, window.location.pathname);
   }
@@ -30,54 +32,38 @@ document.addEventListener('DOMContentLoaded', () => {
    2. DATA (البيانات)
    ============================================================ */
 const newCars = [
-  {brand:'Mercedes',name:'S580 AMG-Line',year:'2025',price:5200000,discount:25,engine:'V8 503HP',trans:'9G-Tronic',fuel:'بنزين',km:'0 كم',color:'أسود لؤلؤي',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRksOvE15CmIrN6Z48E5avsQ8kmkRKmpnosJK_L1ym0FuXXmtNBLo5ADOg&s=10',features:['فتحة سقف','كاميرا 360','مقاعد مدفأة']},
-  {brand:'BMW',name:'X7 M60i xDrive',year:'2025',price:6100000,discount:20,engine:'V8 523HP',trans:'Steptronic 8',fuel:'بنزين',km:'0 كم',color:'أبيض ألبايني',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQF5TacwON0Uv3IVpbHL7O4S-MYs7jp-kNm5bK4BaM_LZ34t7JDPz0S_UA&s=10',features:['شاشة بانورامية','هارمان كاردون','7 مقاعد']},
-  {brand:'Range Rover',name:'Autobiography LWB',year:'2025',price:7800000,discount:30,engine:'V8 575HP',trans:'8 سرعات ZF',fuel:'بنزين',km:'0 كم',color:'بروتيك اسود',img:'https://images-v1.saudisale.com/p/2025/02/listings/224708/705d37cb69a9b09.webp',features:['شاشات خلفية','مقاعد أصلية','وضع Off-Road']},
-  {brand:'Porsche',name:'Cayenne Turbo GT',year:'2025',price:6900000,discount:22,engine:'V8 631HP',trans:'PDK 8',fuel:'بنزين',km:'0 كم',color:'اسود مانتيس',img:'https://vipcar.international/sites/default/files/styles/custompan/public/pi/30887/2025-porsche-cayenne-turbo-e-hybrid-techart-magnum-dpo-1007896-pi-30887563054.jpeg?itok=VtjeDJuE',features:['Sport Chrono','PASM','سقف كربون']},
-  {brand:'Mercedes',name:'GLE 63 S AMG',year:'2025',price:4850000,discount:18,engine:'V8 612HP',trans:'AMG Speedshift 9',fuel:'بنزين+هجين',km:'0 كم',color:'جرافيت رمادي',img:'https://www.lus.so/images/vehicles/2025-mercedes-amg-gle-63-s-rl0385-05.webp',features:['4MATIC+','E-Active Body','AMG Night Pack']},
-  {brand:'Other',name:'Lamborghini Urus SE',year:'2025',price:8900000,discount:18,engine:'V8 Hybrid 820HP',trans:'8 سرعات',fuel:'هجين',km:'0 كم',color:'احمر Giallo Inti',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQBrtci1tefOlhRcOlUUem22AQuO0ztyP9h2v62KsvkWlt-kGD2ut-slF2g&s=10',features:['Anima Mode','Carbon Pack','HiFi Lamborghini']},
-  {brand:'Other',name:'Ferrari Purosangue',year:'2024',price:12500000,discount:15,engine:'V12 725HP',trans:'8 DCT',fuel:'بنزين',km:'0 كم',color:'روسو كورسا',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6BKmzMPJtMgzzkkzSBB8t3J2maL9cwWyJMCJwrJ4oxDtI41Y3MtxMGsXY&s=10',features:['4 مقاعد','Carbon Fibre','Manettino']},
-  {brand:'BMW',name:'M8 Competition Gran Coupé',year:'2025',price:5400000,discount:20,engine:'V8 625HP',trans:'M Steptronic 8',fuel:'بنزين',km:'0 كم',color:'اسود سان مارينو',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5m06yn9LhlqSgNZCT04SsD96RHct4NZCDHlJOT7ejhMLQnoZVo4XNPYc&s=10',features:['M xDrive','Bowers & Wilkins','هيد أب ديسبلاي']},
-  {brand:'Porsche',name:'Panamera Turbo S E-Hybrid',year:'2025',price:7100000,discount:24,engine:'V8 Hybrid 700HP',trans:'PDK 8',fuel:'هجين قابل للشحن',km:'0 كم',color:'فيردي فوريستا',img:'https://images.unsplash.com/https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Porsche_972_Turbo_E-Hybrid_IMG_0445.jpg/1280px-Porsche_972_Turbo_E-Hybrid_IMG_0445.jpg-dc4b892acf16?w=800&q=80',features:['Sport Turismo','Air Suspension','14kWh بطارية']},
-  {brand:'Range Rover',name:'Sport SVR Carbon',year:'2025',price:5800000,discount:22,engine:'V8 575HP',trans:'ZF 8',fuel:'بنزين',km:'0 كم',color:'سانتوريني بلاك',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRJYSe47URRAt_c7bEkYmRzgitZcSTW_KRJzn6X1_lEVB2qV_0CZX3bD-en&s=10',features:['Carbon Pack','Meridian Sound','SVR Throttle']},
-  {brand:'Mercedes',name:'EQS 580 AMG',year:'2025',price:4200000,discount:20,engine:'Electric 523HP',trans:'1-Speed',fuel:'كهرباء',km:'0 كم',color:'أبيض Hyacinth',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIG97Tj_5FhrITMWz1j635v_Kf9AciL5PrZDfBTO32qDpM_cEepztkWeM&s=10',features:['MBUX Hyperscreen','مدى 770كم','شحن 200kW']},
-  {brand:'Other',name:'Aston Martin DBX707',year:'2025',price:9200000,discount:16,engine:'V8 Biturbo 707HP',trans:'9G Automatic',fuel:'بنزين',km:'0 كم',color:'چامبل برقلي',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSh59tK9tQ8a2_Znfwxi1IQ6qSZ0jYbJEXnhNbE-CG6XCvoyRrEbAHbKavD&s=10',features:['Carbon Exterior','Bang & Olufsen','AMG Power']},
-  {brand:'BMW',name:'iX M60',year:'2025',price:4600000,discount:22,engine:'Electric 619HP',trans:'2-Speed',fuel:'كهرباء',km:'0 كم',color:'فرديت ليلكي',img:'https://cdn.bmwblog.com/wp-content/uploads/2024/05/2024-bmw-ix-m60-37-830x553.jpg',features:['Bowers & Wilkins','مدى 530كم','شحن 200kW']},
-  {brand:'Other',name:'Rolls-Royce Black Badge Ghost',year:'2024',price:18500000,discount:10,engine:'V12 600HP+',trans:'8-Speed ZF',fuel:'بنزين',km:'0 كم',color:'أسود داكن خاص',img:'https://dbz-images.dubizzle.com/images/2026/10/07/d6e209a610664fb2a8faa612bf8a862a-.jpg?impolicy=dpv',features:['Starlight Headliner','Bespoke Interior','Spirit of Ecstasy']},
-  {brand:'Porsche',name:'911 GT3 RS',year:'2024',price:9800000,discount:12,engine:'Flat-6 525HP NA',trans:'PDK 7',fuel:'بنزين',km:'0 كم',color:'ليختجيلب ازرق',img:'https://www.lus.so/images/vehicles/2024-porsche-911-gt3-rs-aq0177-01.webp',features:['Weissach Package','DRS','Carbon بالكامل']},
+  {brand:"Lamborghini",name:"Urus SE",year:"2025",price:8900000,discount:18,engine:"V8 Hybrid 820HP",trans:"8 سرعات",fuel:"هجين",km:"0 كم",color:"أحمر Giallo",img:"/images/cars/7-urus-se.jpg",features:["Anima Mode", "Carbon Pack", "HiFi Lamborghini"]},
+  {brand:"Porsche",name:"911 Carrera",year:"2025",price:6900000,discount:22,engine:"Flat-6 385HP",trans:"PDK 8",fuel:"بنزين",km:"0 كم",color:"أسود مانتيس",img:"/images/cars/5-porsche-911-carrera.jpg",features:["Sport Chrono", "PASM", "سقف كربون"]},
+  {brand:"Range Rover",name:"Autobiography LWB",year:"2025",price:7800000,discount:30,engine:"V8 575HP",trans:"ZF 8",fuel:"بنزين",km:"0 كم",color:"بروتيك أسود",img:"/images/cars/4-range-rover-autobiography.jpg",features:["شاشات خلفية", "مقاعد أصلية", "وضع Off-Road"]},
+  {brand:"BMW",name:"X7 M60i xDrive",year:"2025",price:6100000,discount:20,engine:"V8 523HP",trans:"Steptronic 8",fuel:"بنزين",km:"0 كم",color:"أبيض ألبايني",img:"/images/cars/3-bmw-x7.jpg",features:["شاشة بانورامية", "هارمان كاردون", "7 مقاعد"]},
+  {brand:"Mercedes",name:"S580 AMG-Line",year:"2025",price:5200000,discount:25,engine:"V8 503HP",trans:"9G-Tronic",fuel:"بنزين",km:"0 كم",color:"أسود",img:"/images/cars/2-mercedes-s580.jpg",features:["فتحة سقف", "كاميرا 360", "مقاعد مدفأة"]},
+  {brand:"Mercedes",name:"Maybach S680",year:"2025",price:18500000,discount:10,engine:"V12 621HP",trans:"9G-Tronic",fuel:"بنزين",km:"0 كم",color:"أسود لؤلؤي",img:"/images/cars/1-mercedes-maybach-s680.jpg",features:["شاشة بانورامية", "مقاعد مساج", "نظام صوتي 4D"]},
+  {brand:"Audi",name:"RS7 Sportback",year:"2022",price:3100000,discount:22,engine:"V8 600HP",trans:"Tiptronic 8",fuel:"بنزين",km:"0 كم",color:"دايتونا جراي",img:"/images/cars/12-audi-rs7.jpg",features:["Sport Diff", "Ceramic Brakes", "Matrix LED"]},
+  {brand:"BMW",name:"M5 Competition",year:"2021",price:2900000,discount:18,engine:"V8 617HP",trans:"M Steptronic",fuel:"بنزين",km:"0 كم",color:"نيل بلو",img:"/images/cars/11-bmw-m5.jpg",features:["M xDrive", "Carbon Brakes", "حالة ممتازة"]},
+  {brand:"Aston Martin",name:"DBX707",year:"2025",price:9200000,discount:16,engine:"V8 Biturbo 707HP",trans:"9G Automatic",fuel:"بنزين",km:"0 كم",color:"أخضر رَيسينج",img:"/images/cars/10-aston-martin-dbx.jpg",features:["Carbon Exterior", "Bang & Olufsen", "AMG Power"]},
+  {brand:"Rolls-Royce",name:"Black Badge Ghost",year:"2024",price:18500000,discount:10,engine:"V12 600HP+",trans:"ZF 8",fuel:"بنزين",km:"0 كم",color:"أسود داكن",img:"/images/cars/9-rolls-royce-ghost.jpg",features:["Starlight Headliner", "Bespoke Interior", "Spirit of Ecstasy"]},
+  {brand:"Ferrari",name:"Purosangue",year:"2024",price:12500000,discount:15,engine:"V12 725HP",trans:"8 DCT",fuel:"بنزين",km:"0 كم",color:"روسو كورسا",img:"/images/cars/8-ferrari-purosangue.jpg",features:["4 مقاعد", "Carbon Fibre", "Manettino"]},
+  {brand:"Porsche",name:"Panamera Turbo S E-Hybrid",year:"2025",price:7100000,discount:24,engine:"V8 Hybrid 700HP",trans:"PDK 8",fuel:"هجين",km:"0 كم",color:"فيردي فوريستا",img:"/images/cars/6-porsche-panamera.jpg",features:["Sport Turismo", "Air Suspension", "بطارية 14kWh"]},
 ];
 
-const usedCars = [
-  {brand:'Mercedes',name:'GLE 63 AMG S',year:'2022',price:3250000,discount:20,engine:'V8 603HP',trans:'AMG Speedshift',fuel:'بنزين',km:'38,000 كم',color:'أسود أوبسيديان',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-wQUDEvB8Xi1qzvdmmuwuppA_FOfjy73r5EeV0TZsvYv9XK13-9MLWgU&s=10',features:['فحص كامل','ضمان سنة','تشطيب ممتاز']},
-  {brand:'BMW',name:'M5 Competition',year:'2021',price:2900000,discount:18,engine:'V8 617HP',trans:'M Steptronic',fuel:'بنزين',km:'45,000 كم',color:'نيل بلو',img:'https://images.unsplash.com/https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/BMW_M5_%28G90%29_IMG_3266.jpg/1280px-BMW_M5_%28G90%29_IMG_3266.jpg-72ba954cfc2b?w=800&q=80',features:['M xDrive','Carbon Brakes','حالة ممتازة']},
-  {brand:'Porsche',name:'911 Turbo S',year:'2022',price:5300000,discount:15,engine:'Flat-6 650HP',trans:'PDK',fuel:'بنزين',km:'18,500 كم',color:'أبيض كاريرا',img:'https://prs.porsche.com/iod/image/SA/9921S2/1/N4Igxg9gdgZglgcxALlAQynAtmgLnaAZxQG0BdAGnDSwFMAnNFUOAExRFoA9cBaAGwgB3XjHrQ+-WjFwgqEAA74izEADc09OBlnIQWCACM4UkAF8zVWlDVxxUOlF0t2egPJpCcYvKUEoxKgWVPyIABb4UEioIGwcACIAggCaciCKygHMwSAK4qwArmDOsa4gAJzlAEwAjADKVWkZ-oGgkLCIpCAADACSjVTdAIppNQDiAByjAHIAzKMAKgAsaVUAaitUswBC81sAYvFpS-sDIEtjAAppAGyJAOxp94kA0k-JU1QTAFo3aeW9ACy-zWABk0gBhCYLNIAUUBZzGNX2aV6AHUamlQWMFvEAErgqiXAASaSGAFZEmS1n9KOAIAUnPQAJ4cOpUqgGVi0fjJWiaFBVbpVe4WSwgQi0XCRBCtEAwCD0HC6EAAKwUtCQVFwjACCk01l0MDQ-ElFiAA?clientId=icc',features:['Sport Exhaust','PCCB','حالة مثالية']},
-  {brand:'Other',name:'Lamborghini Huracán EVO',year:'2021',price:6800000,discount:20,engine:'V10 640HP',trans:'7-DCT',fuel:'بنزين',km:'22,000 كم',color:'أخضر Verde Mantis',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRL5GPIOPTYXW7ADar4m6wsCqk-BB270PcnKNsp8I4GwLo6-GdJc64Mw5M&s=10',features:['LDVI','ALA 2.0','كاميرا خلفية']},
-  {brand:'Range Rover',name:'Autobiography 2021',year:'2021',price:4200000,discount:25,engine:'P525 V8',trans:'ZF 8',fuel:'بنزين',km:'55,000 كم',color:'سيلفر ميست',img:'https://cdn.motor1.com/images/mgl/3o8nK/s3/land-rover-range-rover-2021.jpg',features:['كراسي مدلكة','فيلتر هواء','صيانة كاملة']},
-  {brand:'Mercedes',name:'S500 4MATIC AMG-Line',year:'2021',price:2750000,discount:22,engine:'I6 Turbo 435HP',trans:'9G-Tronic',fuel:'بنزين+هجين',km:'49,000 كم',color:'موشا برونزي',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRzA0swvsnWyrmz98ieYBGIP_cTnq7dFiQrMf6LrDY1TniaDLis67soRRNP&s=10',features:['MBUX 3D','ديجيتال لايت','مدلك كامل']},
-  {brand:'BMW',name:'X6 M Competition',year:'2022',price:3600000,discount:18,engine:'V8 625HP',trans:'Steptronic',fuel:'بنزين',km:'31,000 كم',color:'أسود Carbon Black',img:'https://www.dubicars.com/images/77359d/w_1300x760/al-jana-motors/f13314d3-3d6c-480d-a8cf-bb61f581ec76.jpeg',features:['M xDrive','HUD','Harman Kardon']},
-  {brand:'Porsche',name:'Cayenne GTS Coupé',year:'2021',price:3900000,discount:20,engine:'V8 462HP',trans:'8-Speed Tiptronic',fuel:'بنزين',km:'42,000 كم',color:'رمادي آرزي',img:'https://www.freep.com/gcdn/presto/2020/06/29/PDTF/ad974aab-572b-4168-af21-736ced21aacd-IMG_2127.JPG?crop=3504,1971,x0,y0&width=1600&height=800&format=pjpg&auto=webp',features:['Sport Exhaust','PDCC','Air Suspension']},
-  {brand:'Other',name:'Audi RS7 Sportback',year:'2022',price:3100000,discount:22,engine:'V8 600HP',trans:'8-Speed Tiptronic',fuel:'بنزين',km:'28,000 كم',color:'دايتونا جراي',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnnxrRB4i6E2P6Lh6YMGCSTO0A3n2sHPWURtBB-0CwkrgOS_0mEz2kH_uM&s=10',features:['Sport Diff','Ceramic Brakes','Matrix LED']},
-  {brand:'Mercedes',name:'AMG GT 63 S 4-Door',year:'2020',price:4100000,discount:25,engine:'V8 639HP',trans:'AMG Speedshift DCT',fuel:'بنزين',km:'35,000 كم',color:'أبيض Designo',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXSql7q_miSXA1ZHneP_VDejPlkT1i2-cOI1NV-4um2cI4iNLcg1Kolru4&s=10',features:['AMG Track Pace','Burnout Mode','Nappa Leather']},
-  {brand:'Porsche',name:'911 (Red Edition)',year:'2021',price:4800000,discount:15,engine:'Flat-6 450HP',trans:'PDK',fuel:'بنزين',km:'25,000 كم',color:'أحمر',img:'https://cdn.motor1.com/images/mgl/kvjPR/s1/2022-porsche-911-carrera-gts-front-3-4.webp',features:['Sport Chrono','حالة ممتازة','فحص كامل']},
-  {brand:'BMW',name:'M2 (Blue Edition)',year:'2022',price:3300000,discount:18,engine:'I6 Turbo 460HP',trans:'8-Speed',fuel:'بنزين',km:'19,000 كم',color:'أزرق',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSoRBFuzLns51zc1ykx0XDAgYlwbohUVZ73jDLacDfp8dLme4B9gkKEchw&s=10',features:['M xDrive','Carbon Pack','ضمان سنة']},
-];
+const usedCars = [];
 
 const galleryData = [
-  {img:'https://images.unsplash.com/https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Mercedes-Benz_W223_IAA_2021_1X7A0206.jpg/1280px-Mercedes-Benz_W223_IAA_2021_1X7A0206.jpg-e26879cd4d9b?w=600&q=80', span:'g-h-280', label:'Mercedes S-Class'},
-  {img:'https://images.unsplash.com/https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/BMW_G07_1X7A1696.jpg/1280px-BMW_G07_1X7A1696.jpg-3004980ad54e?w=600&q=80', span:'g-h-280', label:'BMW X7'},
-  {img:'https://images.unsplash.com/https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Lamborghini_Urus_SE_DSC_8524.jpg/1280px-Lamborghini_Urus_SE_DSC_8524.jpg-7e3f8b79c341?w=600&q=80', span:'g-h-280', label:'Lamborghini Urus'},
-  {img:'https://images.unsplash.com/https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Porsche_911_Carrera_S_%28992%29_-_2025-11-21.jpg/1280px-Porsche_911_Carrera_S_%28992%29_-_2025-11-21.jpg-7e6692767b70?w=600&q=80', span:'g-h-280', label:'Porsche 911'},
-  {img:'https://images.unsplash.com/https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Ferrari_Purosangue_DSC_7008.jpg/1280px-Ferrari_Purosangue_DSC_7008.jpg-aade902d1aae?w=600&q=80', span:'g-h-280', label:'Ferrari Purosangue'},
-  {img:'https://images.unsplash.com/https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/2022_Rolls-Royce_Ghost_Black_Badge_in_Arctic_White%2C_front_left.jpg/1280px-2022_Rolls-Royce_Ghost_Black_Badge_in_Arctic_White%2C_front_left.jpg-11003d516935?w=600&q=80', span:'g-h-280', label:'Rolls-Royce Ghost'},
-  {img:'https://images.unsplash.com/https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Porsche_972_Turbo_E-Hybrid_IMG_0445.jpg/1280px-Porsche_972_Turbo_E-Hybrid_IMG_0445.jpg-dc4b892acf16?w=600&q=80', span:'g-h-280', label:'Porsche Panamera'},
-  {img:'https://images.unsplash.com/https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/2021_Aston_Martin_DBX_in_Midnight_Blue%2C_front_left.jpg/1280px-2021_Aston_Martin_DBX_in_Midnight_Blue%2C_front_left.jpg-3e2820c69888?w=600&q=80', span:'g-h-280', label:'Aston Martin DBX'},
-  {img:'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=600&q=80', span:'g-h-280', label:'Porsche GT3 RS'},
-  {img:'https://images.unsplash.com/https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Audi_RS7_C8_DSC_7842.jpg/1280px-Audi_RS7_C8_DSC_7842.jpg-e323be2ae537?w=600&q=80', span:'g-h-280', label:'Range Rover SVR'},
-  {img:'https://images.unsplash.com/https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Mercedes-Maybach_S680_%28Z223%29_Washington_DC_Metro_Area%2C_USA.jpg/1280px-Mercedes-Maybach_S680_%28Z223%29_Washington_DC_Metro_Area%2C_USA.jpg-40f8afb4b4d8?w=600&q=80', span:'g-h-280', label:'Mercedes-Benz AMG'},
-  {img:'https://images.unsplash.com/photo-1503736334956-4c8f8e92946d?w=600&q=80', span:'g-h-280', label:'Porsche 718 Cayman'},
+  {img:"/images/gallery/aston-martin-vantage.jpg", span:'g-h-280', label:"Aston Martin Vantage Roadster"},
+  {img:"/images/gallery/audi-r8.jpg", span:'g-h-280', label:"Audi R8 Spyder"},
+  {img:"/images/gallery/bentley-continental-gt.jpg", span:'g-h-280', label:"Bentley Continental GT"},
+  {img:"/images/gallery/bmw-i8.jpg", span:'g-h-280', label:"BMW i8 Coupé"},
+  {img:"/images/gallery/ferrari-812.jpg", span:'g-h-280', label:"Ferrari 812 Superfast"},
+  {img:"/images/gallery/lamborghini-huracan.jpg", span:'g-h-280', label:"Lamborghini Huracán"},
+  {img:"/images/gallery/maserati-mc20.jpg", span:'g-h-280', label:"Maserati MC20"},
+  {img:"/images/gallery/mclaren-720s.jpg", span:'g-h-280', label:"McLaren 720S"},
+  {img:"/images/gallery/mercedes-amg-gt.jpg", span:'g-h-280', label:"Mercedes-AMG GT"},
+  {img:"/images/gallery/porsche-taycan.jpg", span:'g-h-280', label:"Porsche Taycan"},
+  {img:"/images/gallery/range-rover-svr.jpg", span:'g-h-280', label:"Range Rover Sport SVR"},
+  {img:"/images/gallery/rolls-royce-cullinan.jpg", span:'g-h-280', label:"Rolls-Royce Cullinan"},
 ];
 
-const FALLBACK_IMG = 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=800&q=80';
+const FALLBACK_IMG = '/images/cars/placeholder.jpg';
 
 /* ============================================================
    3. HELPERS
@@ -100,8 +86,9 @@ function carCard(car, isNew, idx, list) {
   return `
 <div class="car-card reveal" data-brand="${car.brand}">
   <div class="car-img-wrap">
-    <img src="${car.img}" alt="${car.brand} ${car.name}" width="800" height="450"
-         loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">
+    <img src="${car.img}" alt="${car.brand} ${car.name}" width="800" height="450" class="zoomable"
+         loading="lazy" onclick="openLightbox(this.getAttribute('src'))"
+         onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">
     ${badge}
     ${kmBadge}
   </div>
@@ -136,11 +123,19 @@ function carCard(car, isNew, idx, list) {
 </div>`;
 }
 
-function renderGrid(id, data, isNew) {
+/* keeps whatever is actually rendered, so card details always open the right car */
+const GRID_DATA = { new: [], used: [] };
+const GRID_FULL = { new: [], used: [] };
+
+function renderGrid(id, data, isNew, isFiltered) {
   const el = document.getElementById(id);
-  const src = isNew ? newCars : usedCars;
   const list = isNew ? 'new' : 'used';
-  if(el) el.innerHTML = data.map((c)=>carCard(c, isNew, src.indexOf(c), list)).join('');
+  const rows = data || [];
+  GRID_DATA[list] = rows;
+  if (!isFiltered) GRID_FULL[list] = rows;
+  if (el) el.innerHTML = rows.map((c, i) => carCard(c, isNew, i, list)).join('');
+  const section = document.getElementById(list === 'new' ? 'new-cars' : 'used-cars');
+  if (section) section.style.display = rows.length ? '' : 'none';
   observeReveal();
   attachDetailsHandlers();
 }
@@ -170,19 +165,86 @@ function filterCars(type) {
 
 function filterByBrand(type, brand, btn) {
   currentBrandNew = brand;
+  const sel = document.getElementById('fBrand');
+  if (sel) sel.value = '';
   document.querySelectorAll('#filterNew .filter-tab').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
   applyFilters();
 }
 
-function applyFilters() {
-  let filtered = newCars.filter(c=>{
-    const matchBrand = currentBrandNew === 'all' || c.brand === currentBrandNew ||
-      (currentBrandNew === 'Other' && !['Mercedes','BMW','Porsche','Range Rover'].includes(c.brand));
-    const matchSearch = !currentSearch || c.name.toLowerCase().includes(currentSearch) || c.brand.toLowerCase().includes(currentSearch);
-    return matchBrand && matchSearch;
+/* final price after the discount, used by the price filter */
+function rowPrice(c) {
+  const p = Number(c.price) || 0;
+  const d = Number(c.discount) || 0;
+  return Math.round(p - (p * d / 100));
+}
+
+function rowMatches(c, brand, search, band) {
+  const matchBrand = !brand || c.brand === brand ||
+    (brand === 'Other' && !['Mercedes','BMW','Porsche','Range Rover'].includes(c.brand));
+  const hay = ((c.name || '') + ' ' + (c.brand || '')).toLowerCase();
+  const matchSearch = !search || hay.includes(search);
+  let matchPrice = true;
+  if (band) {
+    const parts = band.split('-');
+    const lo = Number(parts[0]) || 0;
+    const hi = Number(parts[1]) || Number.MAX_SAFE_INTEGER;
+    const p = rowPrice(c);
+    matchPrice = p >= lo && p <= hi;
+  }
+  return matchBrand && matchSearch && matchPrice;
+}
+
+/* يخفي شرائح السعر التي لا تحتوي أي سيارة حتى لا يختار المستخدم فلتراً فارغاً */
+function syncPriceOptions() {
+  const sel = document.getElementById('fPrice');
+  if (!sel) return;
+  const baseNew = GRID_FULL.new.length ? GRID_FULL.new : newCars;
+  const baseUsed = GRID_FULL.used.length ? GRID_FULL.used : usedCars;
+  const all = baseNew.concat(baseUsed);
+  if (!all.length) return;
+  [...sel.options].forEach(o => {
+    if (!o.value) return;
+    const parts = o.value.split('-');
+    const lo = Number(parts[0]) || 0;
+    const hi = Number(parts[1]) || Number.MAX_SAFE_INTEGER;
+    const n = all.filter(c => { const p = rowPrice(c); return p >= lo && p <= hi; }).length;
+    o.hidden = n === 0;
+    o.disabled = n === 0;
+    if (n === 0 && sel.value === o.value) sel.value = '';
   });
-  renderGrid('newGrid', filtered, true);
+}
+window.syncPriceOptions = syncPriceOptions;
+document.addEventListener('DOMContentLoaded', () => setTimeout(syncPriceOptions, 2500));
+
+/* filters both grids: brand (chip or select), condition, price band, search */
+function applyFilters() {
+  syncPriceOptions();
+  const selBrand = (document.getElementById('fBrand') || {}).value || '';
+  if (selBrand) currentBrandNew = selBrand;
+  const brand = currentBrandNew === 'all' ? '' : currentBrandNew;
+  const type = (document.getElementById('fType') || {}).value || '';
+  const band = (document.getElementById('fPrice') || {}).value || '';
+  const search = ((document.getElementById('searchNew') || {}).value || '').trim().toLowerCase();
+  currentSearch = search;
+
+  const baseNew = GRID_FULL.new.length ? GRID_FULL.new : newCars;
+  const baseUsed = GRID_FULL.used.length ? GRID_FULL.used : usedCars;
+  const newRows = type === 'used' ? [] : baseNew.filter(c => rowMatches(c, brand, search, band));
+  const usedRows = type === 'new' ? [] : baseUsed.filter(c => rowMatches(c, brand, search, band));
+
+  renderGrid('newGrid', newRows, true, true);
+  renderGrid('usedGrid', usedRows, false, true);
+
+  if (!newRows.length && !usedRows.length) {
+    const grid = document.getElementById('newGrid');
+    if (grid) {
+      grid.innerHTML = '<div class="no-results" style="grid-column:1/-1;text-align:center;padding:40px 10px;">' +
+        '<i class="fas fa-car-side"></i><p style="color:var(--muted);margin-top:12px;">لا توجد سيارات مطابقة لهذا الفلتر.</p></div>';
+    }
+    const sec = document.getElementById('new-cars');
+    if (sec) sec.style.display = '';
+  }
 }
 
 /* ============================================================
@@ -192,7 +254,7 @@ const overlay = document.getElementById('modalOverlay');
 const modalInner = document.getElementById('modalInner');
 
 function openModal(list, idx) {
-  const src = list === 'new' ? newCars : usedCars;
+  const src = (GRID_DATA[list] && GRID_DATA[list].length) ? GRID_DATA[list] : (list === 'new' ? newCars : usedCars);
   const car = src[idx];
   if(!car) return;
   const saved = Math.round(car.price * car.discount / 100);
@@ -409,7 +471,7 @@ if(yearEl) yearEl.textContent = new Date().getFullYear();
    14. ROUTER
    ============================================================ */
 (function () {
-  var VIEWS = ['home','catalog','vehicle','cart','checkout','login','account','admin'];
+  var VIEWS = ['home','catalog','vehicle','login','account','admin'];
   function parse() {
     var h = location.hash || '';
     if (h.indexOf('#/') !== 0) {
@@ -483,3 +545,20 @@ window.addEventListener('load', () => {
     }
   }
 });
+
+/* ============================================================
+   16. CHROME FIT — header sits under the real top-bar height and the
+   demo note starts below both (mobile top-bar wraps to several rows)
+   ============================================================ */
+function fitChrome(){
+  const tb = document.querySelector('.topbar');
+  const hd = document.getElementById('header');
+  const topH = tb ? tb.offsetHeight : 0;
+  if (hd) hd.style.top = topH + 'px';
+  const chromeH = topH + (hd ? hd.offsetHeight : 0);
+  const hero = document.querySelector('#ek-view-home .hero');
+  if (hero && !hero.closest('[hidden]')) hero.style.paddingTop = (chromeH + 40) + 'px';
+}
+window.addEventListener('resize', fitChrome);
+window.addEventListener('load', () => { fitChrome(); setTimeout(fitChrome, 400); });
+setTimeout(fitChrome, 200);
