@@ -151,23 +151,6 @@ const DDL = [
     features TEXT DEFAULT '[]',
     created_at TEXT DEFAULT (datetime('now'))
   )`,
-  `CREATE TABLE IF NOT EXISTS orders (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    orderNumber TEXT UNIQUE,
-    user_id INTEGER,
-    customerName TEXT,
-    phone TEXT,
-    email TEXT,
-    address TEXT,
-    notes TEXT,
-    carId INTEGER,
-    color TEXT,
-    paymentMethod TEXT,
-    totalAmount REAL,
-    orderStatus TEXT DEFAULT 'PENDING',
-    paymentStatus TEXT DEFAULT 'PENDING',
-    created_at TEXT DEFAULT (datetime('now'))
-  )`,
   `CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT,
@@ -192,6 +175,16 @@ const DDL = [
 
 async function initDB() {
   await db.batch(DDL.map((sql) => ({ sql })));
+  // phone sign-in: add the column to databases created before it existed
+  try { await db.execute('ALTER TABLE users ADD COLUMN phone TEXT'); } catch (_) {}
+  // email verification: columns for databases created before it existed
+  try {
+    await db.execute('ALTER TABLE users ADD COLUMN email_verified INTEGER DEFAULT 0');
+    await db.execute('UPDATE users SET email_verified = 1'); // accounts that predate the feature
+  } catch (_) {}
+  try { await db.execute('ALTER TABLE users ADD COLUMN verify_code TEXT'); } catch (_) {}
+  try { await db.execute('ALTER TABLE users ADD COLUMN verify_expires INTEGER'); } catch (_) {}
+  try { await db.execute('ALTER TABLE users ADD COLUMN verify_attempts INTEGER DEFAULT 0'); } catch (_) {}
   await seedAdmin();
   await seedCars();
 }
