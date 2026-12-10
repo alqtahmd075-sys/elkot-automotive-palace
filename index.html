@@ -30,12 +30,9 @@
   }
   var t = null;
   try { t = localStorage.getItem('elkot_token') || localStorage.getItem('token'); } catch (e) {}
-  if (!t) {
-    window.EK_GATE = true;
-    html.className += ' ek-gate';
-    var hh = location.hash || '';
-    if (hh !== '#/login') { try { history.replaceState(null, '', location.pathname + location.search + '#/login'); } catch (e) { location.hash = '#/login'; } }
-  }
+  // الموقع العام مفتوح للزوار. الحساب والإدارة فقط خلف تسجيل الدخول.
+  window.EK_GATE = false;
+  window.EK_AUTHED = !!t;
   setTimeout(function () { html.classList.remove('ek-boot'); }, 3000);
 })();
 </script>
