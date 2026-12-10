@@ -43,8 +43,8 @@
       <input type="text" id="name" placeholder="أحمد محمد">
     </div>
     <div class="input-group">
-      <label>البريد الإلكتروني</label>
-      <input type="email" id="email" required placeholder="you@email.com" dir="ltr">
+      <label>البريد الإلكتروني أو رقم الهاتف</label>
+      <input type="text" id="email" required placeholder="you@email.com أو 01xxxxxxxxx" dir="ltr">
     </div>
     <div class="input-group">
       <label>كلمة المرور</label>
@@ -63,10 +63,10 @@
   <!-- أزرار السوشيال ميديا -->
   <div class="social-btns">
     <button class="btn-social btn-google" onclick="socialLogin('google')">
-      <i class="fab fa-google" style="color: #EA4335;"></i> جوجل
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" style="flex:none"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg> جوجل
     </button>
     <button class="btn-social btn-facebook" onclick="socialLogin('facebook')">
-      <i class="fab fa-facebook-f"></i> فيسبوك
+      <svg width="18" height="18" viewBox="0 0 36 36" aria-hidden="true" style="flex:none"><path fill="#FFFFFF" d="M20.181 35.87c2.038 0 3.707-1.67 3.707-3.707V17.906h3.707c.414 0 .75-.336.75-.75v-5.313c0-.414-.336-.75-.75-.75h-3.707V7.506c0-1.046-.847-1.893-1.893-1.893h-5.313c-.414 0-.75.336-.75.75v5.313H10.55c-.414 0-.75.336-.75.75v5.313c0 .414.336.75.75.75h3.707v14.257c0 2.038 1.67 3.707 3.707 3.707h3.697z"/></svg> فيسبوك
     </button>
   </div>
 
@@ -124,11 +124,38 @@
     }
   });
 
-  // دالة دخول السوشيال ميديا
-  function socialLogin(provider) {
-    // بنبعت السيرفر عشان يعمل الحساب ويحولنا للصفحة الرئيسية
-    window.location.href = API + '/auth/' + provider;
+  // دخول السوشيال ميديا — يعمل فقط لو مفاتيح OAuth مضبوطة على السيرفر
+  const SOCIAL_NAMES = { google: 'Google', facebook: 'Facebook' };
+  async function socialLogin(provider) {
+    const errorMsg = document.getElementById('errorMsg');
+    errorMsg.style.display = 'none';
+    try {
+      const res = await fetch(API + '/auth/status');
+      const st = await res.json();
+      if (st && st[provider]) {
+        window.location.href = API + '/auth/' + provider;
+        return;
+      }
+    } catch (e) { /* السيرفر مش متاح — نوضح للمستخدم بدل ما نوديه لصفحة خطأ */ }
+    errorMsg.textContent = 'الدخول بحساب ' + (SOCIAL_NAMES[provider] || provider) +
+      ' غير مفعّل على الموقع حالياً (محتاج مفاتيح OAuth من صاحب الموقع). استخدم البريد الإلكتروني وكلمة المرور.';
+    errorMsg.style.display = 'block';
   }
+
+  // لو رجعنا من محاولة دخول اجتماعي فاشلة
+  (function showAuthError() {
+    const code = new URLSearchParams(window.location.search).get('error');
+    if (!code) return;
+    const msgs = {
+      google_not_configured: 'الدخول بحساب Google غير مفعّل على الموقع حالياً. استخدم البريد الإلكتروني وكلمة المرور.',
+      facebook_not_configured: 'الدخول بحساب Facebook غير مفعّل على الموقع حالياً. استخدم البريد الإلكتروني وكلمة المرور.',
+      google_auth_failed: 'تعذّر إكمال الدخول بحساب Google. جرّب البريد الإلكتروني وكلمة المرور.',
+      facebook_auth_failed: 'تعذّر إكمال الدخول بحساب Facebook. جرّب البريد الإلكتروني وكلمة المرور.'
+    };
+    const errorMsg = document.getElementById('errorMsg');
+    errorMsg.textContent = msgs[code] || 'تعذّر إكمال تسجيل الدخول. جرّب مرة أخرى.';
+    errorMsg.style.display = 'block';
+  })();
 </script>
 
 </body>
