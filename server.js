@@ -15,13 +15,148 @@ const axios = require('axios');
 require('dotenv').config();
 const { db, initDB, mapCar } = require('./server/config/database');
 
+// ------------------------------------------------------------
+// Owner notifications (email + WhatsApp). Optional: a channel with no
+// env vars configured is skipped. RESEND_API_KEY -> Resend; without it the
+// free FormSubmit relay is tried. WHATSAPP_PHONE/WHATSAPP_APIKEY -> CallMeBot.
+// ------------------------------------------------------------
+// ============================================================
+// Owner notifications (email + WhatsApp)
+// Every channel is optional: if its env vars are missing it is skipped.
+//   RESEND_API_KEY  -> sends through Resend (preferred)
+//   NOTIFY_EMAIL    -> where alerts go; without a Resend key the free
+//                      FormSubmit relay is used (one-time confirm click)
+//   WHATSAPP_PHONE / WHATSAPP_APIKEY -> CallMeBot free WhatsApp API
+// ============================================================
+const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || '';
+const BREVO_KEY = process.env.BREVO_API_KEY || '';
+const BREVO_FROM_EMAIL = process.env.BREVO_FROM_EMAIL || 'alqtahmd070@gmail.com';
+const BREVO_FROM_NAME = process.env.BREVO_FROM_NAME || 'El Kot Automotive Palace';
+const RESEND_KEY = process.env.RESEND_API_KEY || '';
+const RESEND_FROM = process.env.NOTIFY_FROM || 'El Kot <onboarding@resend.dev>';
+const WA_PHONE = process.env.WHATSAPP_PHONE || '';
+const WA_KEY = process.env.WHATSAPP_APIKEY || '';
+const TIMEOUT_MS = 4500;
+
+async function call(url, opts) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const r = await fetch(url, { ...opts, signal: ctl.signal });
+    const body = await r.text();
+    return { ok: r.ok, status: r.status, body: body.slice(0, 400) };
+  } catch (e) {
+    return { ok: false, error: e.name === 'AbortError' ? 'timeout' : e.message };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+
+/* Brevo (transactional email) - one sender for the whole site */
+async function brevoSend(to, subject, text) {
+  if (!BREVO_KEY) return { ok: false, error: 'BREVO_API_KEY not set' };
+  return call('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': BREVO_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      sender: { name: BREVO_FROM_NAME, email: BREVO_FROM_EMAIL },
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+    }),
+  });
+}
+
+async function sendEmail(subject, text) {
+  if (!NOTIFY_EMAIL) return { skipped: 'NOTIFY_EMAIL not set' };
+  if (BREVO_KEY) return brevoSend(NOTIFY_EMAIL, subject, text);
+  if (RESEND_KEY) {
+    return call('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + RESEND_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: RESEND_FROM, to: [NOTIFY_EMAIL], subject, text }),
+    });
+  }
+  // No key yet: FormSubmit's free relay (first send triggers a one-time confirm email)
+  return call('https://formsubmit.co/ajax/' + encodeURIComponent(NOTIFY_EMAIL), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ _subject: subject, name: 'El Kot website', message: text, _template: 'table' }),
+  });
+}
+
+/* بريد يذهب إلى مستخدم الموقع نفسه (رموز التفعيل) — يحتاج مفتاح Resend ونطاقاً مُوثَّقاً */
+async function sendToUser(to, subject, text) {
+  if (!to) return { ok: false, error: 'no recipient' };
+  if (BREVO_KEY) return brevoSend(to, subject, text);
+  if (!RESEND_KEY) return { ok: false, error: 'email sending is not configured' };
+  return call('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + RESEND_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: RESEND_FROM, to: [to], subject, text }),
+  });
+}
+
+const VERIFY_TTL_MS = 15 * 60 * 1000;
+const newCode = () => String(Math.floor(100000 + Math.random() * 900000));
+const hashCode = (c) => require('crypto').createHash('sha256').update(String(c)).digest('hex');
+
+async function issueVerification(user) {
+  const code = newCode();
+  await db.prepare('UPDATE users SET verify_code = ?, verify_expires = ?, verify_attempts = 0 WHERE id = ?')
+    .run(hashCode(code), Date.now() + VERIFY_TTL_MS, user.id);
+  const sent = await sendToUser(user.email, 'رمز تفعيل حسابك — El Kot Automotive Palace',
+    'أهلاً ' + (user.name || '') + '،\n\n' +
+    'رمز تفعيل حسابك هو: ' + code + '\n\n' +
+    'الرمز صالح 15 دقيقة ولمرة واحدة. لو ما طلبتش الحساب، تجاهل الرسالة.\n\n' +
+    'El Kot Automotive Palace');
+  return { code, sent };
+}
+
+async function sendWhatsApp(text) {
+  if (!WA_PHONE || !WA_KEY) return { skipped: 'WHATSAPP_PHONE/WHATSAPP_APIKEY not set' };
+  const url = 'https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent(WA_PHONE) +
+    '&text=' + encodeURIComponent(text) + '&apikey=' + encodeURIComponent(WA_KEY);
+  return call(url, { method: 'GET' });
+}
+
+async function notifyOwner(subject, lines) {
+  const text = (lines || []).filter(Boolean).join('\n');
+  const [email, whatsapp] = await Promise.allSettled([
+    sendEmail(subject, text),
+    sendWhatsApp('*' + subject + '*\n' + text),
+  ]);
+  const result = {
+    email: email.status === 'fulfilled' ? email.value : { ok: false, error: String(email.reason) },
+    whatsapp: whatsapp.status === 'fulfilled' ? whatsapp.value : { ok: false, error: String(whatsapp.reason) },
+  };
+  if (!result.email.ok && !result.email.skipped) console.error('notify email failed:', JSON.stringify(result.email));
+  if (!result.whatsapp.ok && !result.whatsapp.skipped) console.error('notify whatsapp failed:', JSON.stringify(result.whatsapp));
+  return result;
+}
+
+
+
 const app = express();
 const PORT = process.env.PORT || 3002;
 
 // ⚠️ Put real secrets in .env — never hardcode them
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
-const JWT_SECRET = process.env.JWT_SECRET || 'elkot_jwt_secret';
+// Secrets must come from the environment. A hardcoded fallback lets anyone who can read this
+// file forge a JWT or a session cookie, so production refuses to start without them.
+function requireSecret(name, devOnlyValue) {
+  const v = String(process.env[name] || '').trim();
+  if (v) return v;
+  if (process.env.VERCEL || process.env.NODE_ENV === 'production') {
+    throw new Error(name + ' is not set. Add it to the hosting environment variables before deploying.');
+  }
+  console.warn('[security] ' + name + ' is not set — using an insecure development-only value.');
+  return devOnlyValue;
+}
+const JWT_SECRET = requireSecret('JWT_SECRET', 'dev-only-jwt-secret');
+const SESSION_SECRET = requireSecret('SESSION_SECRET', 'dev-only-session-secret');
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET);
 
 // ------------------------------------------------------------
@@ -34,10 +169,11 @@ app.use(helmet({
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", "'unsafe-inline'"],   // the SPA uses inline onclick handlers
       scriptSrcAttr: ["'unsafe-inline'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com', 'https://fonts.googleapis.com'],
+      // Fonts and the icon set load from these two CDNs; blocking them silently drops Cairo/Amiri and all icons
+      fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com', 'https://cdnjs.cloudflare.com'],
       imgSrc: ["'self'", 'data:', 'https:'],
       connectSrc: ["'self'"],
-      fontSrc: ["'self'", 'data:', 'https:'],
       objectSrc: ["'none'"],
       frameAncestors: ["'none'"],
       baseUri: ["'self'"],
@@ -51,22 +187,26 @@ app.use(helmet({
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
   .split(',').map((x) => x.trim()).filter(Boolean)
   .concat(['https://elkot-automotive-palace.vercel.app']);
-app.use(cors({
-  origin(origin, cb) {
-    if (!origin) return cb(null, true);                      // same-origin / curl
-    if (ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
-    try {
-      const host = new URL(origin).host;
-      if (host === process.env.VERCEL_URL || host.endsWith('.vercel.app')) return cb(null, true);
-    } catch (_) {}
-    return cb(null, false);
-  },
-  credentials: true,
-}));
+// Only this project's own hosts are trusted. Any other *.vercel.app is somebody else's
+// deployment, so a wildcard there would hand credentialed API access to strangers.
+const OWN_VERCEL_HOST = /^elkot-automotive-palace(-[a-z0-9]+)?(-alqtahmd075-4827)?\.vercel\.app$/i;
+function isTrustedOrigin(origin, req) {
+  if (!origin) return true;                                  // same-origin / curl / server-to-server
+  if (ALLOWED_ORIGINS.includes(origin)) return true;
+  try {
+    const host = new URL(origin).host.toLowerCase();
+    const reqHost = String((req.headers && req.headers.host) || '').toLowerCase();
+    if (reqHost && host === reqHost) return true;             // the site calling its own API
+    if (OWN_VERCEL_HOST.test(host)) return true;              // this project's own deployments
+    if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return true; // local dev
+  } catch (_) {}
+  return false;
+}
+app.use(cors((req, cb) => cb(null, { origin: isTrustedOrigin(req.headers.origin, req), credentials: true })));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'elkot_secret_key_2026',
+  secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
   cookie: { httpOnly: true, sameSite: 'lax', secure: !!process.env.VERCEL },
@@ -89,7 +229,13 @@ app.use((req, res, next) => {
   next();
 });
 
-// static frontend
+// static frontend (public assets are readable cross-origin so the repo mirror can pull them)
+app.use((req, res, next) => {
+  if ((req.method === 'GET' || req.method === 'HEAD') && !req.path.startsWith('/api')) {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+  }
+  next();
+});
 app.use(express.static(__dirname, { extensions: ['html'] }));
 
 // ------------------------------------------------------------
@@ -102,7 +248,16 @@ const dbInit = () => (dbReady || (dbReady = initDB().catch((e) => { dbReady = nu
 // Helpers
 // ------------------------------------------------------------
 const sign = (user) => jwt.sign({ id: user.id, role: user.role || 'USER' }, JWT_SECRET, { expiresIn: '7d', algorithm: 'HS256' });
-const pubUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role || 'USER' });
+const pubUser = (u) => ({ id: u.id, name: u.name, email: u.email, phone: u.phone || null, role: u.role || 'USER' });
+
+/* رقم الهاتف كمعرّف حساب: يبقى كما كُتب مع توحيد الصيغة */
+const normPhone = (v) => {
+  const raw = String(v || '').trim();
+  if (!raw) return '';
+  const plus = raw.startsWith('+');
+  const digits = raw.replace(/\D/g, '');
+  return digits ? (plus ? '+' : '') + digits : '';
+};
 
 function authOptional(req, _res, next) {
   const h = req.headers.authorization || '';
@@ -192,29 +347,70 @@ async function clearLoginFailures(email) {
 // AUTH
 // ------------------------------------------------------------
 app.post('/api/register', limiter('register', 10, 60 * 60 * 1000), async (req, res) => {
-  const { name, email, password } = req.body || {};
-  if (!name || !email || !password) return res.status(400).json({ success: false, message: 'يرجى إدخال جميع البيانات' });
+  const { name, password } = req.body || {};
+  const email = String((req.body || {}).email || '').trim();
+  const phone = normPhone((req.body || {}).phone);
+  if (!name || !password || (!email && !phone)) {
+    return res.status(400).json({ success: false, message: 'أدخل الاسم وكلمة المرور وبريداً أو رقم هاتف' });
+  }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ success: false, message: 'البريد الإلكتروني غير صحيح' });
+  }
+  if (phone && phone.replace(/\D/g, '').length < 8) {
+    return res.status(400).json({ success: false, message: 'رقم الهاتف غير صحيح' });
+  }
   try {
+    if (email) {
+      const dup = await db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+      if (dup) return res.status(400).json({ success: false, message: 'هذا البريد مسجل بالفعل' });
+    }
+    if (phone) {
+      const dup = await db.prepare('SELECT id FROM users WHERE phone = ?').get(phone);
+      if (dup) return res.status(400).json({ success: false, message: 'هذا الرقم مسجل بالفعل' });
+    }
     const hash = await bcrypt.hash(password, 10);
-    const r = await db.prepare(`INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, 'USER')`).run(name, email, hash);
-    const user = { id: r.lastInsertRowid, name, email, role: 'USER' };
-    res.status(201).json({ success: true, token: sign(user), user: pubUser(user) });
+    const r = await db.prepare(`INSERT INTO users (name, email, password, phone, email_verified, role) VALUES (?, ?, ?, ?, 0, 'USER')`)
+      .run(name, email || null, hash, phone || null);
+    const user = { id: r.lastInsertRowid, name, email: email || null, phone: phone || null, role: 'USER' };
+    if (!email) {
+      // رقم هاتف فقط: لا توجد رسائل SMS في هذا المشروع، والحساب يفتح بدون تحقق من الرقم
+      return res.status(201).json({ success: true, token: sign(user), user: pubUser(user), phone_unverified: true });
+    }
+    const { sent } = await issueVerification(user);
+    res.status(201).json({
+      success: true,
+      verification_required: true,
+      email,
+      code_sent: !!sent.ok,
+      send_error: sent.ok ? null : (sent.error || 'send_failed'),
+      message: sent.ok ? 'أرسلنا رمزاً مكوّناً من 6 أرقام إلى بريدك.' : 'لم نتمكن من إرسال الرمز إلى هذا البريد الآن.',
+    });
   } catch (e) {
-    res.status(400).json({ success: false, message: 'هذا البريد مسجل بالفعل' });
+    res.status(400).json({ success: false, message: 'هذا الحساب مسجل بالفعل' });
   }
 });
 
 app.post('/api/auth/login', limiter('login', 20, 10 * 60 * 1000), async (req, res) => {
-  const { email, password } = req.body || {};
-  if (!email || !password) return res.status(400).json({ success: false, message: 'أدخل البريد وكلمة المرور' });
+  const identifier = String((req.body || {}).email || (req.body || {}).identifier || '').trim();
+  const password = (req.body || {}).password;
+  if (!identifier || !password) return res.status(400).json({ success: false, message: 'أدخل البريد أو رقم الهاتف وكلمة المرور' });
+  const email = identifier;
   try {
-    if (await loginBlocked(email)) {
+    if (await loginBlocked(identifier)) {
       return res.status(429).json({ success: false, message: 'محاولات دخول كثيرة — استنى ربع ساعة وجرب تاني' });
     }
-    const user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
-    if (!user || !user.password) { await bumpLoginFailure(email); return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' }); }
+    const user = await db.prepare('SELECT * FROM users WHERE email = ? OR phone = ?').get(identifier, normPhone(identifier));
+    if (!user || !user.password) { await bumpLoginFailure(email); return res.status(401).json({ success: false, message: 'البريد أو الرقم أو كلمة المرور غير صحيحة' }); }
     const ok = await bcrypt.compare(password, user.password);
-    if (!ok) { await bumpLoginFailure(email); return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' }); }
+    if (!ok) { await bumpLoginFailure(email); return res.status(401).json({ success: false, message: 'البريد أو الرقم أو كلمة المرور غير صحيحة' }); }
+    if (user.email && !user.email_verified) {
+      return res.status(403).json({
+        success: false,
+        code: 'email_not_verified',
+        email: user.email,
+        message: 'حسابك لم يُفعَّل بعد. أدخل الرمز الذي أرسلناه إلى بريدك.',
+      });
+    }
     await clearLoginFailures(email);
     res.json({ success: true, token: sign(user), user: pubUser(user) });
   } catch (e) {
@@ -224,16 +420,26 @@ app.post('/api/auth/login', limiter('login', 20, 10 * 60 * 1000), async (req, re
 });
 
 app.post('/api/login', limiter('login', 20, 10 * 60 * 1000), async (req, res) => {
-  const { email, password } = req.body || {};
-  if (!email || !password) return res.status(400).json({ success: false, message: 'أدخل البريد وكلمة المرور' });
+  const identifier = String((req.body || {}).email || (req.body || {}).identifier || '').trim();
+  const password = (req.body || {}).password;
+  if (!identifier || !password) return res.status(400).json({ success: false, message: 'أدخل البريد أو رقم الهاتف وكلمة المرور' });
+  const email = identifier;
   try {
-    if (await loginBlocked(email)) {
+    if (await loginBlocked(identifier)) {
       return res.status(429).json({ success: false, message: 'محاولات دخول كثيرة — استنى ربع ساعة وجرب تاني' });
     }
-    const user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
-    if (!user || !user.password) { await bumpLoginFailure(email); return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' }); }
+    const user = await db.prepare('SELECT * FROM users WHERE email = ? OR phone = ?').get(identifier, normPhone(identifier));
+    if (!user || !user.password) { await bumpLoginFailure(email); return res.status(401).json({ success: false, message: 'البريد أو الرقم أو كلمة المرور غير صحيحة' }); }
     const ok = await bcrypt.compare(password, user.password);
-    if (!ok) { await bumpLoginFailure(email); return res.status(401).json({ success: false, message: 'البريد أو كلمة المرور غير صحيحة' }); }
+    if (!ok) { await bumpLoginFailure(email); return res.status(401).json({ success: false, message: 'البريد أو الرقم أو كلمة المرور غير صحيحة' }); }
+    if (user.email && !user.email_verified) {
+      return res.status(403).json({
+        success: false,
+        code: 'email_not_verified',
+        email: user.email,
+        message: 'حسابك لم يُفعَّل بعد. أدخل الرمز الذي أرسلناه إلى بريدك.',
+      });
+    }
     await clearLoginFailures(email);
     res.json({ success: true, token: sign(user), user: pubUser(user) });
   } catch (e) {
@@ -251,24 +457,43 @@ app.get('/api/me', authRequired, async (req, res) => {
 // ------------------------------------------------------------
 // Google / Facebook OAuth (تعمل عند توفر المفاتيح في .env)
 // ------------------------------------------------------------
+// URL أساسي للموقع (يعمل تلقائياً على Vercel بدون متغيرات إضافية)
+function reqBase(req) {
+  const proto = (req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0];
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  // على Vercel نبني العنوان من الطلب نفسه (الـ .env المحلي فيه localhost)
+  if (process.env.VERCEL || !process.env.BASE_URL) return `${proto}://${host}`;
+  return process.env.BASE_URL.replace(/\/$/, '');
+}
+
+// هل مفاتيح الدخول الاجتماعي مضبوطة على السيرفر؟
+app.get('/api/auth/status', (req, res) => {
+  res.json({
+    google: !!(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET),
+    facebook: !!(process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET),
+  });
+});
+
 app.get('/api/auth/google', (req, res) => {
-  const base = process.env.BASE_URL || `http://localhost:${PORT}`;
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) return res.redirect('/login.html?error=google_not_configured');
+  const base = reqBase(req);
   const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${GOOGLE_CLIENT_ID}&redirect_uri=${encodeURIComponent(base + '/api/auth/google/callback')}&response_type=code&scope=profile email&access_type=offline`;
   res.redirect(url);
 });
 
 app.get('/api/auth/google/callback', async (req, res) => {
   const { code } = req.query;
-  if (!code) return res.redirect('/?error=google_auth_failed');
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) return res.redirect('/login.html?error=google_not_configured');
+  if (!code) return res.redirect('/login.html?error=google_auth_failed');
   try {
-    const base = process.env.BASE_URL || `http://localhost:${PORT}`;
+    const base = reqBase(req);
     const { tokens } = await googleClient.getToken({ code, redirect_uri: base + '/api/auth/google/callback' });
     googleClient.setCredentials(tokens);
     const ticket = await googleClient.verifyIdToken({ idToken: tokens.id_token, audience: GOOGLE_CLIENT_ID });
     const { email, name } = ticket.getPayload();
     let user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
     if (!user) {
-      const r = await db.prepare(`INSERT INTO users (name, email, provider, role) VALUES (?, ?, 'google', 'USER')`).run(name, email);
+      const r = await db.prepare(`INSERT INTO users (name, email, provider, email_verified, role) VALUES (?, ?, 'google', 1, 'USER')`).run(name, email);
       user = { id: r.lastInsertRowid, name, email, role: 'USER' };
     }
     res.redirect(`/#token=${sign(user)}&name=${encodeURIComponent(user.name)}`);
@@ -280,17 +505,18 @@ app.get('/api/auth/google/callback', async (req, res) => {
 
 app.get('/api/auth/facebook', (req, res) => {
   const app_id = process.env.FACEBOOK_APP_ID;
-  if (!app_id) return res.redirect('/?error=facebook_not_configured');
-  const base = process.env.BASE_URL || `http://localhost:${PORT}`;
-  res.redirect(`https://www.facebook.com/v18.0/dialog/oauth?client_id=${app_id}&redirect_uri=${encodeURIComponent(base + '/api/auth/facebook/callback')}&scope=email,public_profile`);
+  if (!app_id || !process.env.FACEBOOK_APP_SECRET) return res.redirect('/login.html?error=facebook_not_configured');
+  const base = reqBase(req);
+  res.redirect(`https://www.facebook.com/v26.0/dialog/oauth?client_id=${app_id}&redirect_uri=${encodeURIComponent(base + '/api/auth/facebook/callback')}&scope=email,public_profile`);
 });
 
 app.get('/api/auth/facebook/callback', async (req, res) => {
   const { code } = req.query;
-  if (!code) return res.redirect('/?error=facebook_auth_failed');
+  if (!process.env.FACEBOOK_APP_ID || !process.env.FACEBOOK_APP_SECRET) return res.redirect('/login.html?error=facebook_not_configured');
+  if (!code) return res.redirect('/login.html?error=facebook_auth_failed');
   try {
-    const base = process.env.BASE_URL || `http://localhost:${PORT}`;
-    const t = await axios.get('https://graph.facebook.com/v18.0/oauth/access_token', {
+    const base = reqBase(req);
+    const t = await axios.get('https://graph.facebook.com/v26.0/oauth/access_token', {
       params: { client_id: process.env.FACEBOOK_APP_ID, redirect_uri: base + '/api/auth/facebook/callback', client_secret: process.env.FACEBOOK_APP_SECRET, code },
     });
     const u = await axios.get('https://graph.facebook.com/me', {
@@ -300,7 +526,7 @@ app.get('/api/auth/facebook/callback', async (req, res) => {
     const email = u.data.email || `${u.data.id}@facebook.com`;
     let user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
     if (!user) {
-      const r = await db.prepare(`INSERT INTO users (name, email, provider, role) VALUES (?, ?, 'facebook', 'USER')`).run(name, email);
+      const r = await db.prepare(`INSERT INTO users (name, email, provider, email_verified, role) VALUES (?, ?, 'facebook', 1, 'USER')`).run(name, email);
       user = { id: r.lastInsertRowid, name, email, role: 'USER' };
     }
     res.redirect(`/#token=${sign(user)}&name=${encodeURIComponent(user.name)}`);
@@ -313,7 +539,7 @@ app.get('/api/auth/facebook/callback', async (req, res) => {
 // ------------------------------------------------------------
 // CARS (public)
 // ------------------------------------------------------------
-app.get('/api/cars', async (req, res) => {
+app.get('/api/cars', authRequired, async (req, res) => {
   const { search = '', status = '', condition = '', brand = '', featured = '', limit = 60, offset = 0 } = req.query;
   let sql = 'SELECT * FROM cars WHERE 1=1';
   const p = [];
@@ -335,33 +561,6 @@ app.get('/api/cars/:id', async (req, res) => {
 });
 
 // ------------------------------------------------------------
-// ORDERS
-// ------------------------------------------------------------
-const orderNumber = () => 'EK-' + Math.random().toString(36).slice(2, 6).toUpperCase() + Date.now().toString().slice(-4);
-
-app.post('/api/orders', limiter('order', 15, 10 * 60 * 1000), async (req, res) => {
-  const { customer = {}, carId, color, paymentMethod, notes } = req.body || {};
-  if (!carId || !customer.name || !customer.phone) {
-    return res.status(400).json({ success: false, message: 'الاسم والهاتف والسيارة مطلوبة' });
-  }
-  const car = await db.prepare('SELECT * FROM cars WHERE id = ?').get(carId);
-  if (!car) return res.status(404).json({ success: false, message: 'السيارة غير موجودة' });
-  const total = finalPrice(car);
-  const num = orderNumber();
-  const r = await db.prepare(`INSERT INTO orders (orderNumber, user_id, customerName, phone, email, address, notes, carId, color, paymentMethod, totalAmount, orderStatus, paymentStatus)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?, 'PENDING','PENDING')`)
-    .run(num, req.user ? req.user.id : null, customer.name, customer.phone, customer.email || '', customer.address || '', notes || '', car.id, color || '', paymentMethod || 'CASH_ON_DELIVERY', total);
-  const order = await db.prepare('SELECT * FROM orders WHERE id = ?').get(r.lastInsertRowid);
-  res.status(201).json({ success: true, data: { ...order, vehicle: mapCar(car) } });
-});
-
-app.get('/api/orders/track/:num', limiter('track', 40, 60 * 1000), async (req, res) => {
-  const o = await db.prepare('SELECT orderNumber, orderStatus, paymentStatus, totalAmount, created_at FROM orders WHERE orderNumber = ?').get(req.params.num);
-  if (!o) return res.status(404).json({ success: false, message: 'لا يوجد طلب بهذا الرقم' });
-  res.json({ success: true, data: o });
-});
-
-// ------------------------------------------------------------
 // CONTACT (public post + admin list/update)
 // ------------------------------------------------------------
 app.post('/api/contact', limiter('contact', 8, 10 * 60 * 1000), async (req, res) => {
@@ -371,7 +570,57 @@ app.post('/api/contact', limiter('contact', 8, 10 * 60 * 1000), async (req, res)
   }
   await db.prepare('INSERT INTO messages (name, email, phone, subject, message) VALUES (?,?,?,?,?)')
     .run(name, email, phone || '', subject || '', message);
+  try {
+    await notifyOwner('رسالة جديدة من ' + name, [
+      'الاسم: ' + name,
+      'البريد: ' + email,
+      phone ? 'الهاتف: ' + phone : '',
+      subject ? 'الموضوع: ' + subject : '',
+      'الرسالة: ' + String(message).slice(0, 800),
+    ]);
+  } catch (e) { console.error('notify message:', e.message); }
   res.json({ success: true, message: 'تم استلام رسالتك بنجاح ✅' });
+});
+
+// ------------------------------------------------------------
+// تأكيد البريد برمز لمرة واحدة
+// ------------------------------------------------------------
+app.post('/api/verify/email', limiter('verify', 30, 15 * 60 * 1000), async (req, res) => {
+  const email = String((req.body || {}).email || '').trim();
+  const code = String((req.body || {}).code || '').trim();
+  if (!email || !code) return res.status(400).json({ success: false, message: 'أدخل البريد والرمز' });
+  const user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  if (!user) return res.status(404).json({ success: false, message: 'لا يوجد حساب بهذا البريد' });
+  if (user.email_verified) return res.status(400).json({ success: false, message: 'هذا الحساب مُفعَّل بالفعل، يمكنك تسجيل الدخول' });
+  if (!user.verify_code || !user.verify_expires) {
+    return res.status(400).json({ success: false, message: 'لا يوجد رمز فعّال. اطلب رمزاً جديداً.' });
+  }
+  if (Number(user.verify_attempts || 0) >= 6) {
+    return res.status(429).json({ success: false, message: 'محاولات كثيرة على هذا الرمز. اطلب رمزاً جديداً.' });
+  }
+  if (Date.now() > Number(user.verify_expires)) {
+    return res.status(400).json({ success: false, message: 'انتهت صلاحية الرمز. اطلب رمزاً جديداً.' });
+  }
+  if (hashCode(code) !== user.verify_code) {
+    await db.prepare('UPDATE users SET verify_attempts = COALESCE(verify_attempts, 0) + 1 WHERE id = ?').run(user.id);
+    return res.status(401).json({ success: false, message: 'الرمز غير صحيح' });
+  }
+  await db.prepare('UPDATE users SET email_verified = 1, verify_code = NULL, verify_expires = NULL, verify_attempts = 0 WHERE id = ?').run(user.id);
+  const fresh = await db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+  res.json({ success: true, token: sign(fresh), user: pubUser(fresh), message: 'تم تفعيل حسابك.' });
+});
+
+app.post('/api/verify/resend', limiter('verify_resend', 6, 15 * 60 * 1000), async (req, res) => {
+  const email = String((req.body || {}).email || '').trim();
+  if (!email) return res.status(400).json({ success: false, message: 'البريد مطلوب' });
+  const user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  if (!user) return res.status(404).json({ success: false, message: 'لا يوجد حساب بهذا البريد' });
+  if (user.email_verified) return res.status(400).json({ success: false, message: 'هذا الحساب مُفعَّل بالفعل' });
+  const { sent } = await issueVerification(user);
+  if (!sent.ok) {
+    return res.status(502).json({ success: false, code_sent: false, message: 'تعذّر إرسال الرمز إلى هذا البريد الآن. جرّب لاحقاً أو تواصل معنا.' });
+  }
+  res.json({ success: true, code_sent: true, message: 'أرسلنا رمزاً جديداً إلى بريدك.' });
 });
 
 // ------------------------------------------------------------
@@ -387,9 +636,6 @@ app.get('/api/admin/dashboard', adminRequired, async (_req, res) => {
         available: await q(`SELECT COUNT(*) c FROM cars WHERE status='AVAILABLE'`),
         reserved: await q(`SELECT COUNT(*) c FROM cars WHERE status='RESERVED'`),
         sold: await q(`SELECT COUNT(*) c FROM cars WHERE status='SOLD'`),
-        totalOrders: await q('SELECT COUNT(*) c FROM orders'),
-        pendingOrders: await q(`SELECT COUNT(*) c FROM orders WHERE orderStatus='PENDING'`),
-        completedOrders: await q(`SELECT COUNT(*) c FROM orders WHERE orderStatus='COMPLETED'`),
         newMessages: await q(`SELECT COUNT(*) c FROM messages WHERE status='NEW'`),
       },
     });
@@ -399,14 +645,19 @@ app.get('/api/admin/dashboard', adminRequired, async (_req, res) => {
   }
 });
 
+// admin: fire a test notification to the owner (email + whatsapp)
+app.post('/api/admin/notify-test', adminRequired, async (_req, res) => {
+  const result = await notifyOwner('تجربة إشعار من موقع El Kot', [
+    'لو وصلتك الرسالة دي يبقى الإشعارات شغالة ✅',
+    'وقت الإرسال: ' + new Date().toISOString(),
+  ]);
+  res.json({ success: true, data: result });
+});
+
 app.get('/api/admin/customers', adminRequired, async (_req, res) => {
   try {
     const rows = await db.prepare(`SELECT id, name, email, provider FROM users`).all();
-    const data = await Promise.all(rows.map(async (u) => ({
-      ...u,
-      phone: '-',
-      orders: await db.prepare('SELECT id FROM orders WHERE email = ? OR user_id = ?').all(u.email || '', u.id),
-    })));
+    const data = rows.map((u) => ({ ...u, phone: '-' }));
     res.json({ success: true, data });
   } catch (e) {
     console.error('db error:', e.message);
@@ -414,31 +665,38 @@ app.get('/api/admin/customers', adminRequired, async (_req, res) => {
   }
 });
 
+// readable, stable per-car reference code
+const carCode = (id) => 'EK-' + String(id).padStart(4, '0');
+
 // admin cars CRUD
 app.post('/api/cars', adminRequired, async (req, res) => {
   const b = req.body || {};
   if (!b.brand || !b.model || !b.price) return res.status(400).json({ success: false, message: 'الماركة والموديل والسعر مطلوبة' });
   const main = (b.images && b.images[0] && b.images[0].imageUrl) || '';
-  const r = await db.prepare(`INSERT INTO cars (brand, name, model, year, price, salePrice, discountPercentage, engine, transmission, fuelType, category, condition, status, featured, description, mainImage, images, colors, features)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+  const r = await db.prepare(`INSERT INTO cars (brand, name, model, year, price, salePrice, discountPercentage, engine, transmission, fuelType, category, condition, status, featured, description, mainImage, images, colors, features, code)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(b.brand, b.name || b.model, b.model, b.year || new Date().getFullYear(), b.price, b.salePrice ?? null, b.discountPercentage || 0,
       b.engine || '', b.transmission || '', b.fuelType || '', b.category || 'SEDAN', b.condition || 'NEW', b.status || 'AVAILABLE',
-      b.featured ? 1 : 0, b.description || '', main, JSON.stringify(b.images || []), JSON.stringify(b.colors || []), JSON.stringify(b.features || []));
-  res.status(201).json({ success: true, data: mapCar(await db.prepare('SELECT * FROM cars WHERE id = ?').get(r.lastInsertRowid)) });
+      b.featured ? 1 : 0, b.description || '', main, JSON.stringify(b.images || []), JSON.stringify(b.colors || []), JSON.stringify(b.features || []),
+      (b.code || '').trim() || null);
+  const newId = r.lastInsertRowid;
+  await db.prepare('UPDATE cars SET code = ? WHERE id = ?').run((b.code || '').trim() || carCode(newId), newId);
+  res.status(201).json({ success: true, data: mapCar(await db.prepare('SELECT * FROM cars WHERE id = ?').get(newId)) });
 });
 
 app.put('/api/cars/:id', adminRequired, async (req, res) => {
   const b = req.body || {};
   const old = await db.prepare('SELECT * FROM cars WHERE id = ?').get(req.params.id);
   if (!old) return res.status(404).json({ success: false, message: 'غير موجودة' });
-  await db.prepare(`UPDATE cars SET brand=?, name=?, model=?, year=?, price=?, salePrice=?, discountPercentage=?, engine=?, transmission=?, fuelType=?, category=?, condition=?, status=?, featured=?, description=?, images=?, colors=?, features=? WHERE id=?`)
+  const nextCode = (b.code !== undefined ? String(b.code).trim() : '') || old.code || carCode(old.id);
+  await db.prepare(`UPDATE cars SET brand=?, name=?, model=?, year=?, price=?, salePrice=?, discountPercentage=?, engine=?, transmission=?, fuelType=?, category=?, condition=?, status=?, featured=?, description=?, images=?, colors=?, features=?, code=? WHERE id=?`)
     .run(b.brand ?? old.brand, b.name ?? old.name, b.model ?? old.model, b.year ?? old.year, b.price ?? old.price,
       b.salePrice !== undefined ? b.salePrice : old.salePrice, b.discountPercentage ?? old.discountPercentage,
       b.engine ?? old.engine, b.transmission ?? old.transmission, b.fuelType ?? old.fuelType,
       b.category ?? old.category, b.condition ?? old.condition, b.status ?? old.status,
       b.featured === undefined ? old.featured : (b.featured ? 1 : 0), b.description ?? old.description,
       b.images ? JSON.stringify(b.images) : old.images, b.colors ? JSON.stringify(b.colors) : old.colors,
-      b.features ? JSON.stringify(b.features) : old.features, req.params.id);
+      b.features ? JSON.stringify(b.features) : old.features, nextCode, req.params.id);
   res.json({ success: true, data: mapCar(await db.prepare('SELECT * FROM cars WHERE id = ?').get(req.params.id)) });
 });
 
@@ -450,33 +708,12 @@ app.delete('/api/cars/:id', adminRequired, async (req, res) => {
 app.post('/api/cars/:id/duplicate', adminRequired, async (req, res) => {
   const c = await db.prepare('SELECT * FROM cars WHERE id = ?').get(req.params.id);
   if (!c) return res.status(404).json({ success: false, message: 'غير موجودة' });
-  const r = await db.prepare(`INSERT INTO cars (brand, name, model, year, price, salePrice, discountPercentage, engine, transmission, fuelType, category, condition, status, featured, description, mainImage, images, colors, features)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run(c.brand, c.name + ' (نسخة)', c.model, c.year, c.price, c.salePrice, c.discountPercentage, c.engine, c.transmission, c.fuelType, c.category, c.condition, 'AVAILABLE', c.featured, c.description, c.mainImage, c.images, c.colors, c.features);
-  res.status(201).json({ success: true, data: mapCar(await db.prepare('SELECT * FROM cars WHERE id = ?').get(r.lastInsertRowid)) });
-});
-
-// admin orders
-app.get('/api/orders', adminRequired, async (_req, res) => {
-  try {
-    const rows = await db.prepare('SELECT * FROM orders ORDER BY id DESC LIMIT 100').all();
-    const data = await Promise.all(rows.map(async (o) => ({
-      ...o,
-      customer: { name: o.customerName, phone: o.phone, email: o.email },
-      vehicle: mapCar(await db.prepare('SELECT * FROM cars WHERE id = ?').get(o.carId)) || { brand: '-', model: '-' },
-    })));
-    res.json({ success: true, data });
-  } catch (e) {
-    console.error('db error:', e.message);
-    res.status(500).json({ success: false, message: 'تعذر تنفيذ الطلب دلوقتي' });
-  }
-});
-
-app.put('/api/orders/:id/status', adminRequired, async (req, res) => {
-  const { orderStatus } = req.body || {};
-  if (!orderStatus) return res.status(400).json({ success: false, message: 'orderStatus مطلوب' });
-  await db.prepare('UPDATE orders SET orderStatus = ? WHERE id = ?').run(orderStatus, req.params.id);
-  res.json({ success: true });
+  const r = await db.prepare(`INSERT INTO cars (brand, name, model, year, price, salePrice, discountPercentage, engine, transmission, fuelType, category, condition, status, featured, description, mainImage, images, colors, features, code)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(c.brand, c.name + ' (نسخة)', c.model, c.year, c.price, c.salePrice, c.discountPercentage, c.engine, c.transmission, c.fuelType, c.category, c.condition, 'AVAILABLE', c.featured, c.description, c.mainImage, c.images, c.colors, c.features, null);
+  const dupId = r.lastInsertRowid;
+  await db.prepare('UPDATE cars SET code = ? WHERE id = ?').run(carCode(dupId), dupId);
+  res.status(201).json({ success: true, data: mapCar(await db.prepare('SELECT * FROM cars WHERE id = ?').get(dupId)) });
 });
 
 // admin messages
