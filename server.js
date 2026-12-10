@@ -14,6 +14,7 @@ const axios = require('axios');
 
 require('dotenv').config();
 const { db, initDB, mapCar } = require('./server/config/database');
+const http = require('./lib/http');
 
 // ------------------------------------------------------------
 // Owner notifications (email + WhatsApp). Optional: a channel with no
@@ -205,6 +206,13 @@ function isTrustedOrigin(origin, req) {
 app.use(cors((req, cb) => cb(null, { origin: isTrustedOrigin(req.headers.origin, req), credentials: true })));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
+
+// كل طلب بياخد id وبيسجل سطر JSON واحد مع التوقيت لما يخلص
+app.use(http.requestId);
+app.use(http.accessLog);
+
+// الطلبات اللي بتنشئ حاجة (رسالة/حساب) بتقبل Idempotency-Key عشان إعادة المحاولة ما تعملش نسخة تانية
+const idempotent = http.idempotency();
 app.use(session({
   secret: SESSION_SECRET,
   resave: false,
@@ -346,7 +354,7 @@ async function clearLoginFailures(email) {
 // ------------------------------------------------------------
 // AUTH
 // ------------------------------------------------------------
-app.post('/api/register', limiter('register', 10, 60 * 60 * 1000), async (req, res) => {
+app.post('/api/register', limiter('register', 10, 60 * 60 * 1000), idempotent, async (req, res) => {
   const { name, password } = req.body || {};
   const email = String((req.body || {}).email || '').trim();
   const phone = normPhone((req.body || {}).phone);
@@ -563,7 +571,7 @@ app.get('/api/cars/:id', async (req, res) => {
 // ------------------------------------------------------------
 // CONTACT (public post + admin list/update)
 // ------------------------------------------------------------
-app.post('/api/contact', limiter('contact', 8, 10 * 60 * 1000), async (req, res) => {
+app.post('/api/contact', limiter('contact', 8, 10 * 60 * 1000), idempotent, async (req, res) => {
   const { name, email, phone, subject, message } = req.body || {};
   if (!name || !email || !message || message.length < 5) {
     return res.status(400).json({ success: false, message: 'يرجى إدخال الاسم والبريد ورسالة لا تقل عن 5 أحرف' });
@@ -764,6 +772,12 @@ app.post('/api/upload/multiple', adminRequired, (req, res) => {
 });
 
 // SPA fallback for extension-less routes
+app.get('/api/health', async (req, res) => {
+  let dbOk = true;
+  try { await db.execute('select 1'); } catch (_) { dbOk = false; }
+  res.json({ ok: true, db: dbOk, uptime_s: Math.round(process.uptime()), request_id: req.id });
+});
+
 app.get(/^\/(?!api|uploads).*/, (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
 if (require.main === module) app.listen(PORT, () => {

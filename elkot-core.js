@@ -23,8 +23,6 @@
   const AR_COND = { NEW: 'جديدة', USED: 'مستعملة' };
   const AR_CAR_STATUS = { AVAILABLE: 'متاح', SOLD: 'مباع', RESERVED: 'محجوز', PENDING: 'قيد المراجعة' };
   const AR_CAT = { SEDAN: 'سيدان', SUV: 'SUV', SPORT: 'رياضية', COUPE: 'كوبيه', HATCHBACK: 'هاتشباك', CONVERTIBLE: 'كشف', PICKUP: 'بيك أب', WAGON: 'ستيشن' };
-  const AR_ORDER = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', PROCESSING: 'قيد التنفيذ', SHIPPED: 'تم التسليم', COMPLETED: 'مكتمل', CANCELLED: 'ملغي' };
-  const AR_PAY = { PENDING: 'غير مدفوع', PAID: 'مدفوع', REFUNDED: 'مسترد', FAILED: 'فشل' };
   const ar = (map, v) => map[v] || v || '-';
   const fmt = (n) => Number(n || 0).toLocaleString('en-US') + ' ج.م';
   const finalPrice = (c) => (c && c.salePrice != null ? c.salePrice : (c ? c.price : 0));
