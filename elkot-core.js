@@ -39,8 +39,10 @@
   /* ---------------- Router ---------------- */
   const VIEWS = ['home', 'catalog', 'vehicle', 'login', 'account', 'admin'];
   function go(route) {
-    // بوابة الدخول: أي مسار غير تسجيل الدخول يتحول إلى شاشة الدخول قبل أن يُرسم
-    if (window.EK_GATE && (route || 'home').split('/')[0] !== 'login') {
+    // الصفحات العامة (الرئيسية، الكتالوج، تفاصيل السيارة) مفتوحة للزوار.
+    // حسابي والإدارة فقط يطلبان تسجيل الدخول.
+    const GATED = ['account', 'admin'];
+    if (GATED.includes((route || 'home').split('/')[0]) && !window.EK_AUTHED) {
       route = 'login';
       try { history.replaceState(null, '', location.pathname + location.search + '#/login'); } catch (e) {}
     }
@@ -138,6 +140,7 @@
       </div>
       <div class="car-body">
         <h3>${esc(c.brand)} ${esc(c.name || c.model)} <small>${esc(String(c.year || ''))}</small></h3>
+        <div class="price-section"><div class="price-new"><b style="white-space:nowrap"><bdi dir="ltr">${esc(Number(finalPrice(c) || 0).toLocaleString('en-US'))} ج.م</bdi></b></div></div>
         <div class="card-actions">
           <button class="btn" onclick="event.stopPropagation();location.hash='#/vehicle/${c.id}'">التفاصيل</button>
           <a class="wa-icon" href="https://wa.me/201202022003?text=${encodeURIComponent(cAsk)}" target="_blank" rel="noopener" aria-label="تواصل واتساب" title="واتساب" onclick="event.stopPropagation()"><i class="fab fa-whatsapp"></i></a>
@@ -206,11 +209,13 @@
   }
   function openGate() {
     window.EK_GATE = false;
+    window.EK_AUTHED = true;
     document.documentElement.classList.remove('ek-gate');
   }
   function closeGate() {
-    window.EK_GATE = true;
-    document.documentElement.classList.add('ek-gate');
+    window.EK_GATE = false;
+    window.EK_AUTHED = false;
+    document.documentElement.classList.remove('ek-gate');
     try { localStorage.removeItem('elkot_token'); localStorage.removeItem('token'); localStorage.removeItem('elkot_name'); localStorage.removeItem('userName'); } catch (e) {}
   }
   window.EK_OPEN_GATE = openGate;
@@ -219,14 +224,11 @@
   document.addEventListener('DOMContentLoaded', async () => {
     const authed = await verifySession();
     if (authed) openGate(); else closeGate();
-    if (!authed) {
-      try { history.replaceState(null, '', location.pathname + location.search + '#/login'); } catch (e) {}
-      go('login');
-    } else {
-      if (!location.hash || location.hash === '#/') location.hash = '#/home';
-      go(location.hash.replace('#/', '') || 'home');
-      loadHome();
+    if (!location.hash || location.hash === '#/') {
+      try { history.replaceState(null, '', location.pathname + location.search + '#/home'); } catch (e) { location.hash = '#/home'; }
     }
+    go(location.hash.replace('#/', '') || 'home');
+    loadHome();
     document.documentElement.classList.remove('ek-boot');
     const ab = document.getElementById('applyBtn');
     if (ab) ab.onclick = () => { page = 1; loadCatalog(); };
