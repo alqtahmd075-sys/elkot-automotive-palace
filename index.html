@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>EL KOT | معرض السيارات الفاخرة — El Kot Automotive Palace</title>
 <meta name="description" content="El Kot Automotive Palace — معرض سيارات فاخرة جديدة ومستعملة في الشرقية، مصر. بحث وفلاتر، تفاصيل السيارة، شراء وتتبع الطلب.">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-Avb2QiuDEEvB4bZJYdft2mNjVShBftLdPG8FJ0V7irTLQ8Uo0qcPxh4Plq7G5tGm0rU+1SPhVotteLpBERwTkw==" crossorigin="anonymous" referrerpolicy="no-referrer">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=29">
 <!-- بوابة الدخول: لا شيء من الموقع يظهر قبل تسجيل الدخول -->
@@ -30,9 +30,12 @@
   }
   var t = null;
   try { t = localStorage.getItem('elkot_token') || localStorage.getItem('token'); } catch (e) {}
-  // الموقع العام مفتوح للزوار. الحساب والإدارة فقط خلف تسجيل الدخول.
-  window.EK_GATE = false;
-  window.EK_AUTHED = !!t;
+  if (!t) {
+    window.EK_GATE = true;
+    html.className += ' ek-gate';
+    var hh = location.hash || '';
+    if (hh !== '#/login') { try { history.replaceState(null, '', location.pathname + location.search + '#/login'); } catch (e) { location.hash = '#/login'; } }
+  }
   setTimeout(function () { html.classList.remove('ek-boot'); }, 3000);
 })();
 </script>
@@ -202,17 +205,6 @@
             <option>Ferrari</option>
             <option>Rolls-Royce</option>
             <option>Aston Martin</option>
-            <option>Toyota</option>
-            <option>Hyundai</option>
-            <option>Kia</option>
-            <option>Nissan</option>
-            <option>Honda</option>
-            <option>Volkswagen</option>
-            <option>Skoda</option>
-            <option>Volvo</option>
-            <option>Jeep</option>
-            <option>Maserati</option>
-            <option>Mini</option>
           </select>
         </div>
         <div class="field">
@@ -470,10 +462,6 @@
         <option>Mercedes</option><option>BMW</option><option>Porsche</option>
         <option>Range Rover</option><option>Lamborghini</option><option>Ferrari</option>
         <option>Audi</option><option>Aston Martin</option><option>Rolls-Royce</option>
-        <option>Toyota</option><option>Hyundai</option><option>Kia</option>
-        <option>Nissan</option><option>Honda</option><option>Volkswagen</option>
-        <option>Skoda</option><option>Volvo</option><option>Jeep</option>
-        <option>Maserati</option><option>Mini</option>
       </select>
       <select id="f_cond">
         <option value="">جديد + مستعمل</option>
