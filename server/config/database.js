@@ -181,7 +181,7 @@ const DDL = [
     data TEXT NOT NULL,
     created_at TEXT DEFAULT (datetime('now'))
   )`,
-  `CREATE TABLE IF NOT EXISTS revoked_tokens (
+  `CREATE TABLE IF NOT EXISTS revoked_jtis (
     jti TEXT PRIMARY KEY,
     user_id INTEGER,
     expires_at TEXT,
@@ -223,7 +223,7 @@ async function initDB() {
   if (added) console.log(`🚗 catalogue topped up with ${added} cars`);
   try { await db.execute('DELETE FROM sessions WHERE expires IS NOT NULL AND expires < ?', [Date.now()]); } catch (_) {}
   try { await db.execute('DELETE FROM idempotency_keys WHERE created_at < ?', [new Date(Date.now() - 7 * 864e5).toISOString()]); } catch (_) {}
-  try { await db.execute('DELETE FROM revoked_tokens WHERE expires_at IS NOT NULL AND expires_at < ?', [new Date().toISOString()]); } catch (_) {}
+  try { await db.execute('DELETE FROM revoked_jtis WHERE expires_at IS NOT NULL AND expires_at < ?', [new Date().toISOString()]); } catch (_) {}
 }
 
 async function seedAdmin() {

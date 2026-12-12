@@ -342,7 +342,7 @@ async function authRequired(req, res, next) {
   try {
     // توكن اتلغى بخروج عادي
     if (req.user.jti) {
-      const dead = await db.prepare('SELECT jti FROM revoked_tokens WHERE jti = ?').get(req.user.jti);
+      const dead = await db.prepare('SELECT jti FROM revoked_jtis WHERE jti = ?').get(req.user.jti);
       if (dead) return res.status(401).json(UNAUTHORIZED);
     }
     // رقم إصدار قديم = خروج من كل الأجهزة بعد إصدار التوكن
@@ -350,6 +350,7 @@ async function authRequired(req, res, next) {
     if (!row) return res.status(401).json(UNAUTHORIZED);
     if (Number(row.token_version || 0) !== Number(req.user.v || 0)) return res.status(401).json(UNAUTHORIZED);
   } catch (e) {
+    console.error('auth check error:', e.message);
     return res.status(500).json({ success: false, message: 'خطأ في قاعدة البيانات' });
   }
   next();
@@ -518,7 +519,7 @@ app.post('/api/auth/logout', authRequired, async (req, res) => {
   try {
     if (req.user.jti) {
       const exp = Number(req.user.exp || 0) * 1000;
-      await db.prepare('INSERT OR IGNORE INTO revoked_tokens (jti, user_id, expires_at) VALUES (?, ?, ?)')
+      await db.prepare('INSERT OR IGNORE INTO revoked_jtis (jti, user_id, expires_at) VALUES (?, ?, ?)')
         .run(req.user.jti, req.user.id, new Date(exp || Date.now() + 8 * 864e5).toISOString());
     }
     return res.json({ success: true, message: 'تم تسجيل الخروج' });
