@@ -1064,6 +1064,8 @@ footer{
 #ek-view-login .divider{
   display:flex;align-items:center;gap:14px;color:var(--muted);
   font-size:.8rem;letter-spacing:3px;margin:18px 0;text-transform:uppercase;
+  /* الكلاس العام بيرسم شريط دهبي 90px تحت الكلمة، فبنلغيه هنا */
+  width:auto;height:auto;background:none;border-radius:0;
 }
 #ek-view-login .divider::before,#ek-view-login .divider::after{
   content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);

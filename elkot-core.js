@@ -33,15 +33,23 @@
     const i = (c.images || [])[0];
     return (i && (i.imageUrl || i)) || FALLBACK_IMG;
   };
+  // كروت الكتالوج بتعرض الصورة في مساحة ~390px، فمش محتاجة نسخة 1280px.
+  // هوست ويكيميديا بيدي مقاسات جاهزة بس (960 و1280...)؛ 800px بيرجع 400، فبنستخدم 960.
+  const CARD_IMG_W = 960;
+  const cardImg = (c) => {
+    const u = String(img(c) || '');
+    if (u.indexOf('/wikipedia/commons/thumb/') === -1) return u;
+    return u.replace(/\/\d+px-/, '/' + CARD_IMG_W + 'px-');
+  };
 
   window.ElKot = { API_BASE: API, api, fmt, finalPrice, esc, img, views: {}, SPA: true };
 
   /* ---------------- Router ---------------- */
   const VIEWS = ['home', 'catalog', 'vehicle', 'login', 'account', 'admin'];
   function go(route) {
-    // الصفحات العامة (الرئيسية، الكتالوج، تفاصيل السيارة) مفتوحة للزوار.
-    // حسابي والإدارة فقط يطلبان تسجيل الدخول.
-    const GATED = ['account', 'admin'];
+    // البوابة: الزائر لازم يعمل حساب الأول، وبعدها يشوف الكتالوج.
+    // صفحة الدخول/التسجيل وحدها مفتوحة قبل الحساب.
+    const GATED = ['home', 'catalog', 'vehicle', 'account', 'admin'];
     if (GATED.includes((route || 'home').split('/')[0]) && !window.EK_AUTHED) {
       route = 'login';
       try { history.replaceState(null, '', location.pathname + location.search + '#/login'); } catch (e) {}
@@ -97,9 +105,38 @@
     const wa = sec.querySelector('a.btn-primary');
     if (wa) wa.href = 'https://wa.me/201202022003?text=' + encodeURIComponent('أريد تفاصيل ' + feat.brand + ' ' + feat.name + ' المعروضة على موقع El Kot');
   }
+  /* ---------------- Home: discount claims come from the catalogue ---------------- */
+  // The page used to promise a discount ceiling the catalogue never reached. The number
+  // written on the page is now the biggest real discount in the live data, and when there
+  // is no discount at all the sentence carries no number.
+  function applyDiscountClaims(rows) {
+    const pct = (n) => Math.floor(Number(n) || 0);
+    const maxOff = (list) => list.reduce((m, c) => Math.max(m, Number(c.discountPercentage) || 0), 0);
+    const all = pct(maxOff(rows));
+    const nw = pct(maxOff(rows.filter((c) => c.condition === 'NEW')));
+    const us = pct(maxOff(rows.filter((c) => c.condition === 'USED')));
+    const hero = document.getElementById('heroClaim');
+    if (hero) {
+      hero.innerHTML = all >= 1
+        ? 'خصومات تصل إلى <strong style="color:var(--gold-light)">' + all + '%</strong>'
+        : 'خصومات على أسعار مختارة';
+    }
+    const ns = document.getElementById('newCarsSub');
+    if (ns) {
+      ns.textContent = nw >= 1
+        ? 'خصومات استثنائية تصل إلى ' + nw + '% على أحدث الموديلات'
+        : 'أحدث الموديلات بأسعار السوق المصري';
+    }
+    const uel = document.getElementById('usedCarsSub');
+    if (uel) {
+      uel.textContent = 'فحص 200 نقطة | ضمان كامل' + (us >= 1 ? ' | خصومات تصل إلى ' + us + '%' : '');
+    }
+  }
+
   async function loadHome() {
     try {
       const r = await api('/cars?limit=100');
+      if (r.data && r.data.length) applyDiscountClaims(r.data);
       if (r.data && r.data.length) fillFeatured(r.data);
       if (r.data && r.data.length && typeof window.renderGrid === 'function') {
         const map = (c) => ({
@@ -165,14 +202,19 @@
     const disc = c.discountPercentage ? `<span class="badge-off">-${Math.round(c.discountPercentage)}%</span>` : '';
     const cTitle = (c.brand + ' ' + (c.name || c.model) + (c.year ? ' ' + c.year : '')).trim();
     const cAsk = 'السلام عليكم، أنا مهتم بـ ' + cTitle + ' المعروضة على موقع El Kot بسعر ' + fmt(finalPrice(c)) + '. ممكن تفاصيل أكتر؟ ' + (location.origin + '/#/vehicle/' + c.id);
+    const listPrice = Number(c.price) || 0;
+    const salePrice = Number(finalPrice(c) || 0);
+    const money = (n) => esc(n.toLocaleString('en-US')) + ' ج.م';
+    const oldPrice = (Number(c.discountPercentage) > 0 && listPrice > salePrice)
+      ? `<div class="price-old"><bdi dir="ltr">${money(listPrice)}</bdi></div>` : '';
     return `<article class="card car-card" onclick="location.hash='#/vehicle/${c.id}'" style="cursor:pointer">
       <div class="car-media">
-        <img class="zoomable" src="${esc(img(c))}" alt="${esc(c.brand + ' ' + c.model)}" onclick="event.stopPropagation();openLightbox(this.getAttribute('src'))" onerror="this.parentElement.classList.add('no-img')">
+        <img class="zoomable" src="${esc(cardImg(c))}" alt="${esc(c.brand + ' ' + c.model)}" onclick="event.stopPropagation();openLightbox(this.getAttribute('src'))" onerror="this.parentElement.classList.add('no-img')">
         <span class="no-img-label">الصورة غير متاحة لهذه العربية</span>
       </div>
       <div class="car-body">
         <h3>${esc(c.brand)} ${esc(c.name || c.model)} <small>${esc(String(c.year || ''))}</small></h3>
-        <div class="price-section"><div class="price-new"><b style="white-space:nowrap"><bdi dir="ltr">${esc(Number(finalPrice(c) || 0).toLocaleString('en-US'))} ج.م</bdi></b></div></div>
+        <div class="price-section"><div class="price-new"><b style="white-space:nowrap"><bdi dir="ltr">${money(salePrice)}</bdi></b></div>${oldPrice}</div>
         <div class="card-actions">
           <button class="btn" onclick="event.stopPropagation();location.hash='#/vehicle/${c.id}'">التفاصيل</button>
           <a class="wa-icon" href="https://wa.me/201202022003?text=${encodeURIComponent(cAsk)}" target="_blank" rel="noopener" aria-label="تواصل واتساب" title="واتساب" onclick="event.stopPropagation()"><i class="fab fa-whatsapp"></i></a>
@@ -243,11 +285,14 @@
     window.EK_GATE = false;
     window.EK_AUTHED = true;
     document.documentElement.classList.remove('ek-gate');
+    // شاشة "جارٍ التحقق من جلستك" في صفحة الحساب كانت بتفضل فوق الصفحة للأبد
+    const g = document.getElementById('gate');
+    if (g) g.classList.add('hide');
   }
   function closeGate() {
-    window.EK_GATE = false;
+    window.EK_GATE = true;
     window.EK_AUTHED = false;
-    document.documentElement.classList.remove('ek-gate');
+    document.documentElement.classList.add('ek-gate');
     try { localStorage.removeItem('elkot_token'); localStorage.removeItem('token'); localStorage.removeItem('elkot_name'); localStorage.removeItem('userName'); } catch (e) {}
   }
   window.EK_OPEN_GATE = openGate;
@@ -256,8 +301,11 @@
   document.addEventListener('DOMContentLoaded', async () => {
     const authed = await verifySession();
     if (authed) openGate(); else closeGate();
+    const gateEl = document.getElementById('gate');
+    if (gateEl) gateEl.classList.add('hide');
     if (!location.hash || location.hash === '#/') {
-      try { history.replaceState(null, '', location.pathname + location.search + '#/home'); } catch (e) { location.hash = '#/home'; }
+      const start = window.EK_AUTHED ? '#/home' : '#/login';
+      try { history.replaceState(null, '', location.pathname + location.search + start); } catch (e) { location.hash = start; }
     }
     go(location.hash.replace('#/', '') || 'home');
     loadHome();

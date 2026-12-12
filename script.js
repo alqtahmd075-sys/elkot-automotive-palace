@@ -78,9 +78,11 @@ function formatPrice(n){ return new Intl.NumberFormat('en-US').format(n); }
 function carCard(car, isNew, idx, list) {
   const saved = Math.round(car.price * car.discount / 100);
   const finalP = car.price - saved;
+  // only claim a saving when there is one
+  const hasOff = Number(car.discount) > 0 && saved > 0;
   const badge = isNew
     ? `<span class="car-badge new-badge">جديد 2025</span>`
-    : `<span class="car-badge">-${car.discount}% خصم</span>`;
+    : (hasOff ? `<span class="car-badge">-${car.discount}% خصم</span>` : `<span class="car-badge">مستعملة</span>`);
   const kmBadge = isNew ? '' : `<span class="car-km-badge"><i class="fas fa-road"></i> ${car.km}</span>`;
   const waMsg = encodeURIComponent(`مرحباً، أريد معرفة تفاصيل سيارة ${car.brand} ${car.name} ${car.year}.`);
   return `
@@ -97,9 +99,9 @@ function carCard(car, isNew, idx, list) {
     <div class="car-name">${car.name}</div>
     <div class="car-year">${car.year} — ${car.color}</div>
     <div class="price-section">
-      <div class="price-old">${formatPrice(car.price)} ج.م</div>
+      ${hasOff ? `<div class="price-old">${formatPrice(car.price)} ج.م</div>` : ''}
       <div class="price-new">${formatPrice(finalP)} ج.م</div>
-      <div class="price-save">💰 وفر ${formatPrice(saved)} ج.م (-${car.discount}%)</div>
+      ${hasOff ? `<div class="price-save">💰 وفر ${formatPrice(saved)} ج.م (-${car.discount}%)</div>` : ''}
     </div>
     <div class="specs-mini">
       <span class="spec-mini-pill"><i class="fas fa-tachometer-alt"></i> ${car.engine}</span>

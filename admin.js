@@ -10,8 +10,10 @@ localStorage.setItem('elkot_token', r.token); showDash();
 } catch (e) { document.getElementById('l_err').textContent = e.message; }
 };
 document.getElementById('logoutBtn').onclick = () => {
-localStorage.removeItem('elkot_token');
-if (window.ElKotRouter) ElKotRouter.go('home'); else location.reload();
+  // نسجّل الخروج على السيرفر كمان عشان التوكن يبطّل، مش بس يتمسح من المتصفح
+  if (typeof window.ekLogout === 'function') { window.ekLogout(false); return; }
+  localStorage.removeItem('elkot_token');
+  if (window.ElKotRouter) ElKotRouter.go('login'); else location.reload();
 };
 function showDash() { loginBox.classList.add('hidden'); dash.classList.remove('hidden'); loadStats(); loadCars(); loadMsgs(); loadCusts(); }
 document.querySelectorAll('#ek-view-admin .side a[data-tab]').forEach(a => a.onclick = (e) => {
